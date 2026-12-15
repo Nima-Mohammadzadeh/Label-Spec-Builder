@@ -132,11 +132,15 @@ TEMPLATE_FIELDS = ('Customer', 'Part Description', 'UPC or Item Number', 'Label 
 ITEM_TYPES = ('UPC', 'Non-UPC')
 
 
-def fill_template(values, template=None):
-    """Return the fillable Proof Template with the builder's values filled in (still editable in Acrobat)."""
-    import io
-    from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import NameObject, TextStringObject
+MAX_SNIPPET = 3 * 1024 * 1024
+
+
+def fill_template(values, template=None, epc_hex='', label_png=b''):
+    """Return (pdf bytes, filled field names): the Proof Template with the builder's values,
+    the label preview as the Label Snippet and, when the spec has an EPC, the Encoding
+    Breakdown page. Uses proof_builder.build_proof so it matches proofs made in the Proof Builder."""
+    import tempfile
+    import proof_builder
     template = Path(template or TEMPLATE)
     if not isinstance(values, dict):
         raise ValueError('Send the template fields as an object.')
@@ -147,15 +151,28 @@ def fill_template(values, template=None):
             v = ''
         if v:
             clean[k] = v
-    writer = PdfWriter(clone_from=PdfReader(str(template)))
-    names = set(writer.get_fields() or {})
+    from pypdf import PdfReader
+    names = set(PdfReader(str(template)).get_fields() or {})
     clean = {k: v for k, v in clean.items() if k in names}
-    for page in writer.pages:
-        writer.update_page_form_field_values(page, clean, auto_regenerate=False)
-    writer.set_need_appearances_writer(True)
-    out = io.BytesIO()
-    writer.write(out)
-    return out.getvalue(), sorted(clean)
+    epc_hex = ''.join(str(epc_hex or '').split())
+    if epc_hex and not re.fullmatch(r'[0-9A-Fa-f]{24,64}', epc_hex):
+        epc_hex = ''
+    if label_png and (len(label_png) > MAX_SNIPPET or not label_png.startswith(b'\x89PNG\r\n\x1a\n')):
+        raise ValueError('Label preview must be a PNG under 3 MB.')
+    with tempfile.TemporaryDirectory() as td:
+        snippet = None
+        if label_png:
+            snippet = Path(td) / 'label.png'; snippet.write_bytes(label_png)
+        out = Path(td) / 'proof.pdf'
+        encoding = {'epc_hex': epc_hex, 'count': 5} if epc_hex else None
+        try:
+            proof_builder.build_proof(clean, out, label_image=snippet, encoding=encoding, template=template)
+        except Exception:
+            if not encoding:
+                raise
+            # An EPC the engine can't decode must not block the proof; the breakdown page stays blank.
+            proof_builder.build_proof(clean, out, label_image=snippet, template=template)
+        return out.read_bytes(), sorted(clean)
 
 
 def prefill_link(p):

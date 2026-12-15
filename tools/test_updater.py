@@ -10,7 +10,7 @@ EXTRA = {v: Path(f).resolve() for v, f in EXTRA.items()}
 REPO = Path(__file__).resolve().parents[1]
 TARGET = re.search(r"^VERSION\s*=\s*'([\d.]+)'", (REPO / 'app' / 'version.py').read_text(), re.M).group(1)
 SUPPORTED = json.loads((UPD / 'update_manifest.json').read_text())['source_versions']
-NEW_TESTS = [m.group(0) for m in re.finditer(r"test_v22\d+_\w+|test_version", (REPO / 'app' / 'launcher.py').read_text())]
+NEW_TESTS = [m.group(0) for m in re.finditer(r"test_v22\d+_\w+|test_version|test_proof_builder", (REPO / 'app' / 'launcher.py').read_text())]
 results = []
 
 
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as t:
     same = all(after[k] == hashlib.sha256((REPO / k).read_bytes()).hexdigest() for k in after
                if (REPO / k).is_file() and not k.startswith('app/_vendor/') and k not in ('Host_Configuration.json',))
     check('Updated install matches the release source file for file', same)
-    t2 = subprocess.run([sys.executable, '-m', 'unittest', 'test_version', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_v220_workflow'],
+    t2 = subprocess.run([sys.executable, '-m', 'unittest', 'test_version', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_proof_builder', 'test_v220_workflow'],
                         cwd=inst / 'app', capture_output=True, text=True, env=dict(os.environ, PYTHONPATH='_vendor'))
     check('New release tests pass inside the updated install', t2.returncode == 0, t2.stderr[-1500:])
     r = run(inst, '--yes'); check(f'Re-running on V{TARGET} is a no-op', r.returncode == 0 and 'Already at this version' in r.stdout and tree(inst) == after, r.stdout)

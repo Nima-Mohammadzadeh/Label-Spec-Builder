@@ -1,9 +1,10 @@
 """Build the fillable Printing & Encoding Proof template (templates/Proof_Template.pdf).
 
-Layout follows the team's Word proof (Proof V3.docx): label photo and encoding /
-scanning photos on the left, proof details on the right, customer approval at
-the bottom. Proof Library V2.22.1+ reads the form fields directly (see
-docs/PROOF_TEMPLATE.md), so the PDF does not need to be flattened.
+Two landscape Letter pages:
+  1. Proof: label snippet, job details, print & encoding specifications, customer approval.
+  2. Encoding Breakdown: EPC, bit-field table, sample tag sequence, scanning photos.
+Field names are what Proof Library reads (app/proof_info.py FORM_FIELDS) and what
+app/proof_builder.py fills. Do not rename them.
 
 Dev tool only (needs reportlab and pypdf): python3 tools/build_proof_template.py [out.pdf]
 """
@@ -16,169 +17,248 @@ from pypdf.generic import (ArrayObject, BooleanObject, DecodedStreamObject, Dict
                            NameObject, NumberObject, TextStringObject)
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / 'templates' / 'Proof_Template.pdf'
-W, H = 792, 612            # US Letter landscape, like the Word proof
-FILL = Color(0.90, 0.95, 1.0)
-GRAY = HexColor('#555555')
-RED = HexColor('#d00000')
-MID = 396                  # column divider
-
-# (field name read by Proof Library, label printed on the proof, tooltip)
-DETAILS = [
-    ('Customer', 'Customer:', 'Customer name as used in Proof Library'),
-    ('Part Description', 'Part Description:', 'Short item description'),
-    ('UPC or Item Number', 'Item Number / UPC:', 'UPC (8-14 digits) or the item / part number'),
-    ('Label Size', 'Label Size:', 'Actual printed label size, e.g. 4 x 6 in'),
-    ('PO', 'PO:', ''),
-    ('Inlay', 'Inlay:', ''),
-    ('Barcode Type', 'Barcode Type:', ''),
-    ('Encoding Scheme', 'Encoding Scheme:', ''),
-    ('Font Type and Size', 'Font Type and Size:', ''),
-    ('Human Readable', 'Human Readable:', ''),
-    ('Print', 'Print:', ''),
-    ('Printer Speed', 'Printer Speed:', ''),
-    ('Printer Darkness', 'Printer Darkness:', ''),
-    ('Starting Serial', 'Starting Serial:', ''),
-    ('Rewind Orientation', 'Rewind Orientation:', ''),
-]
-PHOTOS = [  # (name, caption, x0, y0, x1, y1)
-    ('Label Photo', 'Click to add photo of the actual printed label', 48, 330, 384, 538),
-    ('Scan Photo 1', 'Click to add encoding / scanning photo', 48, 44, 212, 282),
-    ('Scan Photo 2', 'Click to add encoding / scanning photo', 220, 44, 384, 282),
-]
+W, H = 792, 612
+NAVY = HexColor('#102c3d'); ACCENT = HexColor('#1f7a8c'); INK = HexColor('#1b1f23'); MUTED = HexColor('#5f6b76')
+RULE = HexColor('#c9d2da'); FILL = HexColor('#eef4f8'); RED = HexColor('#c62828')
+M = 30                      # page margin
+ENC_ROWS, SEQ_ROWS = 8, 5
+BUTTONS = []                # (page index, name, caption, rect)
+SIGS = []                   # (page index, name, rect)
 
 
-def page():
+def header(c, title, sub):
+    c.setFillColor(NAVY); c.rect(0, H - 64, W, 64, stroke=0, fill=1)
+    c.setFillColor(ACCENT); c.rect(0, H - 68, W, 4, stroke=0, fill=1)
+    c.setFillColor(white); c.setFont('Helvetica-Bold', 20); c.drawString(M, H - 38, title)
+    c.setFont('Helvetica', 9); c.setFillColor(HexColor('#b8c7d1')); c.drawString(M, H - 53, sub)
+    c.setFillColor(INK)
+
+
+def footer(c, page):
+    c.setStrokeColor(RULE); c.setLineWidth(0.5); c.line(M, 30, W - M, 30)
+    c.setFont('Helvetica', 7); c.setFillColor(MUTED)
+    c.drawString(M, 19, 'Please review all text, barcode and encoding data carefully. Production begins only after signed approval. '
+                        'On-screen colors may vary from the printed label.')
+    c.drawRightString(W - M, 19, f'Page {page} of 2'); c.setFillColor(INK)
+
+
+def section(c, x, y, w, title):
+    c.setFont('Helvetica-Bold', 9); c.setFillColor(ACCENT); c.drawString(x, y, title.upper())
+    c.setStrokeColor(RULE); c.setLineWidth(0.75); c.line(x, y - 4, x + w, y - 4); c.setFillColor(INK)
+
+
+def build_pages():
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(W, H))
-    c.setTitle('Printing & Encoding Proof'); c.setAuthor('Proof Library template'); c.setSubject('Proof template V1')
+    c.setTitle('Printing & Encoding Proof'); c.setAuthor('Proof Library'); c.setSubject('Proof template V2')
     form = c.acroForm
 
-    def field(name, x, y, w, tip='', size=10, h=15):
-        form.textfield(name=name, tooltip=tip or name, x=x, y=y, width=w, height=h, fontName='Helvetica',
-                       fontSize=size, borderWidth=0, fillColor=FILL, textColor=black, forceBorder=False)
+    def field(name, x, y, w, h=16, size=10, tip='', font='Helvetica', multiline=False, align=0, color=INK, fill=FILL):
+        form.textfield(name=name, tooltip=tip or name, x=x, y=y, width=w, height=h, fontName=font, fontSize=size,
+                       borderWidth=0, fillColor=fill, textColor=color, forceBorder=False,
+                       fieldFlags='multiline' if multiline else '')
 
-    # Frame: double border and column divider, as in the Word proof.
-    c.setLineWidth(1.5); c.rect(30, 30, W - 60, H - 60); c.setLineWidth(0.75); c.rect(34, 34, W - 68, H - 68)
-    c.line(MID, 34, MID, H - 34); c.line(34, 312, MID, 312)
+    def stacked(label, name, x, y, w, tip='', size=10):
+        """Small caps label above a field; y is the field bottom."""
+        c.setFont('Helvetica-Bold', 6.5); c.setFillColor(MUTED); c.drawString(x, y + 19, label.upper()); c.setFillColor(INK)
+        field(name, x, y, w, tip=tip, size=size)
 
-    # Left column: photos.
-    c.setFont('Helvetica-Bold', 14)
-    c.drawCentredString((34 + MID) / 2, 552, 'ACTUAL PRINTED LABEL')
-    c.drawCentredString((34 + MID) / 2, 292, 'ENCODING & SCANNING CONFIRMATION')
+    # ---------------- Page 1: the proof ----------------
+    header(c, 'PRINTING & ENCODING PROOF', 'Please review and approve. Reference the Proof ID on all reorders.')
+    # Proof ID block in the header
+    c.setFillColor(HexColor('#b8c7d1')); c.setFont('Helvetica-Bold', 7)
+    c.drawString(W - M - 250, H - 22, 'PROOF ID'); c.drawString(W - M - 100, H - 22, 'PROOF DATE')
+    field('Proof ID', W - M - 250, H - 46, 140, h=18, size=12, font='Helvetica-Bold', color=white, fill=HexColor('#1d4459'),
+          tip='Proof ID customers quote on reorders')
+    field('Proof Date', W - M - 100, H - 46, 100, h=18, size=11, color=white, fill=HexColor('#1d4459'), tip='Date of this proof')
 
-    # Right column: proof details.
-    x0, x1 = MID + 14, W - 46
-    c.setFont('Helvetica-Bold', 16)
-    title = 'PRINTING & ENCODING PROOF'; tw = c.stringWidth(title, 'Helvetica-Bold', 16); tx = (x0 + x1 - tw) / 2
-    c.drawString(tx, 552, title); c.setLineWidth(1); c.line(tx, 549, tx + tw, 549)
-    c.setFont('Helvetica-Bold', 11); c.drawString(x0, 524, 'PROOF ID:')
-    field('Proof ID', x0 + 62, 520, 150, 'Proof ID or date customers quote on reorders', size=11, h=16)
-    c.setFillColor(RED); c.setFont('Helvetica', 9); c.drawString(x0, 506, 'Please reference this proof ID on reorders.'); c.setFillColor(black)
+    top = H - 92
+    lx, lw = M, 452                      # left column
+    rx = M + lw + 18; rw = W - M - rx    # right column
 
-    fx = x0 + 118; y = 482
-    for name, label, tip in DETAILS:
-        c.setFont('Helvetica-Bold', 10); c.drawString(x0, y + 4, label)
-        field(name, fx, y, x1 - fx, tip)
-        y -= 19.5
+    section(c, lx, top, lw, 'Label')
+    snip = (lx, 268, lx + lw, top - 12)
+    BUTTONS.append((0, 'Label Snippet', 'Click to add the label snippet (image or PDF)', snip))
 
-    # Customer approval.
-    y += 2
-    c.setLineWidth(0.75); c.line(MID, y + 8, W - 34, y + 8)
-    c.setFont('Helvetica-Bold', 11); c.drawString(x0, y - 8, 'CUSTOMER APPROVAL')
-    c.setFont('Helvetica', 8); c.setFillColor(GRAY)
-    c.drawString(x0, y - 21, 'Please check all text, barcode and encoding data before approving.'); c.setFillColor(black)
-    rows = [('Approved By', 'Approved By:', 'Name of the customer contact who approved this proof'),
-            ('Approval Date', 'Date Approved:', 'Date the customer approved (mm/dd/yyyy)')]
-    ry = y - 42
-    for name, label, tip in rows:
-        c.setFont('Helvetica-Bold', 10); c.drawString(x0, ry + 4, label)
-        field(name, fx, ry, 150, tip)
-        ry -= 19.5
-    c.setFont('Helvetica-Bold', 10); c.drawString(x0, ry + 4, 'Signature:')
-    c.setLineWidth(0.5); c.line(fx, ry, x1, ry)
-    sig = (fx, ry, x1, ry + 17)
+    section(c, lx, 248, lw, 'Print & Encoding Specifications')
+    specs = [('Encoding Scheme', 'Encoding Scheme'), ('Inlay', 'Inlay'), ('Barcode Type', 'Barcode Type'),
+             ('Human Readable', 'Human Readable'), ('Font Type and Size', 'Font Type and Size'), ('Print', 'Print'),
+             ('Printer Speed', 'Printer Speed'), ('Printer Darkness', 'Printer Darkness'),
+             ('Starting Serial', 'Starting Serial'), ('Rewind Orientation', 'Rewind Orientation')]
+    cw = (lw - 24) / 3
+    for i, (label, name) in enumerate(specs):
+        col, row = i % 3, i // 3
+        stacked(label, name, lx + col * (cw + 12), 208 - row * 36, lw if i == len(specs) - 1 else cw)
 
-    # Internal Proof Library fields (small, last on the sheet).
-    iy = 42
-    c.setLineWidth(0.5); c.setStrokeColor(GRAY); c.line(x0, iy + 42, x1, iy + 42); c.setStrokeColor(black)
-    c.setFont('Helvetica-Bold', 7.5); c.setFillColor(GRAY)
-    c.drawString(x0, iy + 32, 'FOR PROOF LIBRARY (internal)')
-    c.setFont('Helvetica', 7.5)
-    c.drawString(x0, iy + 19, 'Item Type'); c.drawString(x0 + 128, iy + 19, 'Replaces Proof ID')
-    c.drawString(x0, iy + 3, 'Approval Email / Ticket'); c.setFillColor(black)
+    section(c, rx, top, rw, 'Job Details')
+    job = [('Customer', 'Customer', 'Customer name as used in Proof Library'),
+           ('Part Description', 'Part Description', 'Short item description'),
+           ('Item Number / UPC', 'UPC or Item Number', 'UPC (8-14 digits) or the item / part number'),
+           ('Label Size', 'Label Size', 'Actual printed label size, e.g. 4 x 6 in'),
+           ('PO Number', 'PO', 'Customer purchase order')]
+    y = top - 40
+    for label, name, tip in job:
+        stacked(label, name, rx, y, rw, tip); y -= 34
+    stacked('EPC (first tag)', 'EPC Hex', rx, y, rw, 'First tag EPC in hex; full breakdown on page 2', size=9)
+    c.setFont('Helvetica-Oblique', 7); c.setFillColor(MUTED); c.drawString(rx, y - 10, 'Full encoding breakdown on page 2.'); c.setFillColor(INK)
+
+    # Approval box
+    bx, by, bw, bh = rx, 40, rw, y - 58
+    c.setStrokeColor(ACCENT); c.setLineWidth(1); c.setFillColor(HexColor('#f7fafc')); c.roundRect(bx, by, bw, bh, 4, stroke=1, fill=1)
+    c.setFillColor(ACCENT); c.setFont('Helvetica-Bold', 9); c.drawString(bx + 10, by + bh - 16, 'CUSTOMER APPROVAL'); c.setFillColor(INK)
+    oy = by + bh - 34
+    for i, (val, text) in enumerate([('Approved', 'Approved as shown'), ('Approved with changes', 'Approved with changes noted'),
+                                     ('Not approved', 'Not approved, please revise')]):
+        form.radio(name='Approval Status', value=val.replace(' ', '_'), selected=False, x=bx + 10, y=oy - i * 15, size=10,
+                   buttonStyle='circle', borderColor=ACCENT, fillColor=white, textColor=ACCENT, borderWidth=1,
+                   tooltip='Approval decision')
+        c.setFont('Helvetica', 9); c.drawString(bx + 26, oy - i * 15 + 2, text)
+    iy = oy - 2 * 15 - 30
+    stacked('Changes requested', 'Changes Requested', bx + 10, iy, bw - 20, 'Describe any changes', size=9)
+    iy -= 32
+    half = (bw - 30) / 2
+    stacked('Approved by', 'Approved By', bx + 10, iy, half, 'Name of the customer contact who approved this proof')
+    stacked('Date approved', 'Approval Date', bx + 20 + half, iy, half, 'Date approved (mm/dd/yyyy)')
+    iy -= 34
+    c.setFont('Helvetica-Bold', 6.5); c.setFillColor(MUTED); c.drawString(bx + 10, iy + 23, 'SIGNATURE'); c.setFillColor(INK)
+    c.setStrokeColor(INK); c.setLineWidth(0.5); c.line(bx + 10, iy, bx + bw - 10, iy)
+    SIGS.append((0, 'Customer Signature', (bx + 10, iy, bx + bw - 10, iy + 20)))
+    # Internal fields, small, inside the approval box
+    c.setStrokeColor(RULE); c.setLineWidth(0.5); c.line(bx + 10, by + 62, bx + bw - 10, by + 62)
+    c.setFont('Helvetica-Bold', 6); c.setFillColor(MUTED)
+    c.drawString(bx + 10, by + 52, 'INTERNAL: ITEM TYPE'); c.drawString(bx + 104, by + 52, 'REPLACES PROOF ID')
+    c.drawString(bx + 10, by + 22, 'APPROVAL EMAIL / TICKET'); c.setFillColor(INK)
     form.choice(name='Item Type', tooltip='UPC or Non-UPC', value=' ', options=[' ', 'UPC', 'Non-UPC'],
-                x=x0 + 40, y=iy + 16, width=80, height=13, fontName='Helvetica', fontSize=8, borderWidth=0, fillColor=FILL,
+                x=bx + 10, y=by + 36, width=84, height=13, fontName='Helvetica', fontSize=8, borderWidth=0, fillColor=FILL,
                 fieldFlags='combo')
-    field('Replaces Proof ID', x0 + 196, iy + 16, x1 - x0 - 196, 'Proof ID this proof updates, e.g. PF-1A2B3C4D5E6F7A8B. Blank for a new item', size=8, h=13)
-    field('Approval Reference', x0 + 88, iy, x1 - x0 - 88, 'Approval email subject, ticket or document', size=8, h=13)
+    field('Replaces Proof ID', bx + 104, by + 36, bw - 114, h=13, size=8, tip='Proof ID this proof updates. Blank for a new item')
+    field('Approval Reference', bx + 10, by + 6, bw - 20, h=13, size=8, tip='Approval email subject, ticket or document')
+    footer(c, 1)
+    c.showPage()
+
+    # ---------------- Page 2: encoding breakdown ----------------
+    header(c, 'ENCODING BREAKDOWN', 'How each RFID tag in this order is encoded. The EPC is what a reader returns from the tag, in hex.')
+    c.setFillColor(HexColor('#b8c7d1')); c.setFont('Helvetica-Bold', 7); c.drawString(W - M - 250, H - 22, 'SCHEME')
+    field('Breakdown Scheme', W - M - 250, H - 46, 250, h=18, size=12, font='Helvetica-Bold', color=white,
+          fill=HexColor('#1d4459'), tip='Encoding scheme, e.g. SGTIN-96')
+    top = H - 92
+    tx, tw = M, 470
+    section(c, tx, top, tw, 'EPC (first tag)')
+    field('Breakdown EPC', tx, top - 32, tw, h=20, size=14, font='Courier-Bold', tip='EPC in hexadecimal')
+    stacked('Tag URI', 'Breakdown URI', tx, top - 70, tw * 0.62, size=8)
+    stacked('GS1 key / ID', 'Breakdown GTIN', tx + tw * 0.62 + 10, top - 70, tw * 0.38 - 10, size=9)
+    # Bit map area (drawn by the proof builder)
+    c.setFont('Helvetica-Bold', 6.5); c.setFillColor(MUTED); c.drawString(tx, top - 86, 'BIT MAP'); c.setFillColor(INK)
+    c.setStrokeColor(RULE); c.setDash(2, 2); c.rect(tx, top - 112, tw, 20, stroke=1, fill=0); c.setDash()
+    BITMAP = (tx, top - 112, tw, 20)
+
+    ty = top - 130
+    section(c, tx, ty, tw, 'Bit Fields')
+    cols = [('Field', 88), ('Bits', 30), ('Binary', 168), ('Value', 70), ('Meaning', tw - 356 - 8)]
+    hx = tx; c.setFillColor(NAVY); c.rect(tx, ty - 24, tw, 14, stroke=0, fill=1); c.setFillColor(white); c.setFont('Helvetica-Bold', 7.5)
+    for name, wcol in cols:
+        c.drawString(hx + 4, ty - 20, name.upper()); hx += wcol + 2
+    c.setFillColor(INK)
+    ry = ty - 42
+    for r in range(1, ENC_ROWS + 1):
+        if r % 2 == 0:
+            c.setFillColor(HexColor('#f4f7f9')); c.rect(tx, ry - 2, tw, 18, stroke=0, fill=1); c.setFillColor(INK)
+        hx = tx
+        for (name, wcol), font, size in zip(cols, ['Helvetica-Bold', 'Helvetica', 'Courier', 'Courier', 'Helvetica'], [8, 8, 6.5, 8, 7.5]):
+            field(f'Enc {name} {r}', hx + 2, ry, wcol, h=14, size=size, font=font, fill=white if r % 2 else HexColor('#f4f7f9'))
+            hx += wcol + 2
+        ry -= 18
+    ty = ry - 8
+    section(c, tx, ty, tw, 'Sample Tag Sequence')
+    c.setFont('Helvetica-Bold', 6.5); c.setFillColor(MUTED); c.drawString(tx, ty - 16, 'TAG'); c.drawString(tx + 30, ty - 16, 'SERIAL')
+    c.drawString(tx + 130, ty - 16, 'EPC (HEX)'); c.setFillColor(INK)
+    sy = ty - 34
+    for r in range(1, SEQ_ROWS + 1):
+        c.setFont('Helvetica', 8); c.drawString(tx + 4, sy + 4, str(r))
+        field(f'Seq Serial {r}', tx + 30, sy, 92, h=13, size=8)
+        field(f'Seq EPC {r}', tx + 130, sy, tw - 130, h=13, size=8, font='Courier')
+        sy -= 16
+
+    px = tx + tw + 18; pw = W - M - px
+    section(c, px, top, pw, 'Encoding & Scanning Confirmation')
+    ph = (top - 12 - 40 - 10) / 2
+    BUTTONS.append((1, 'Scan Photo 1', 'Click to add encoding / scanning photo', (px, top - 12 - ph, px + pw, top - 12)))
+    BUTTONS.append((1, 'Scan Photo 2', 'Click to add encoding / scanning photo', (px, 40, px + pw, 40 + ph)))
+    footer(c, 2)
     c.showPage(); c.save()
-    return buf.getvalue(), sig
+    return buf.getvalue(), BITMAP
 
 
 def js(code):
     return DictionaryObject({NameObject('/S'): NameObject('/JavaScript'), NameObject('/JS'): TextStringObject(code)})
 
 
-def stream(writer, content, bbox):
+def helv():
+    return DictionaryObject({NameObject('/Type'): NameObject('/Font'), NameObject('/Subtype'): NameObject('/Type1'),
+                             NameObject('/BaseFont'): NameObject('/Helvetica'), NameObject('/Encoding'): NameObject('/WinAnsiEncoding')})
+
+
+def xobject(w, content, bbox):
     s = DecodedStreamObject(); s.set_data(content.encode('latin-1'))
     s.update({NameObject('/Type'): NameObject('/XObject'), NameObject('/Subtype'): NameObject('/Form'),
               NameObject('/BBox'): ArrayObject([FloatObject(v) for v in bbox]),
-              NameObject('/Resources'): DictionaryObject({NameObject('/Font'): DictionaryObject({
-                  NameObject('/Helv'): DictionaryObject({NameObject('/Type'): NameObject('/Font'),
-                                                         NameObject('/Subtype'): NameObject('/Type1'),
-                                                         NameObject('/BaseFont'): NameObject('/Helvetica'),
-                                                         NameObject('/Encoding'): NameObject('/WinAnsiEncoding')})})})})
-    return writer._add_object(s)
+              NameObject('/Resources'): DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/Helv'): helv()})})})
+    return w._add_object(s)
 
 
 def build():
-    data, sig = page()
+    data, bitmap = build_pages()
     w = PdfWriter(clone_from=PdfReader(io.BytesIO(data)))
-    pg = w.pages[0]; acro = w._root_object['/AcroForm']; fields = acro['/Fields']
-    annots = pg['/Annots']
-
-    # Date Approved: Acrobat date format, stored as mm/dd/yyyy (Proof Library accepts it).
-    for a in annots:
-        f = a.get_object()
-        if f.get('/T') == 'Approval Date':
-            f[NameObject('/AA')] = DictionaryObject({
-                NameObject('/F'): js('AFDate_FormatEx("mm/dd/yyyy");'),
-                NameObject('/K'): js('AFDate_KeystrokeEx("mm/dd/yyyy");')})
-
-    # Photo boxes: push buttons that import a picture or PDF when clicked.
-    for name, caption, x0, y0, x1, y1 in PHOTOS:
-        bw, bh = x1 - x0, y1 - y0
+    acro = w._root_object['/AcroForm']; fields = acro['/Fields']
+    # Default resources: every font the fields' /DA use, so any viewer or pypdf can draw values.
+    dr = acro.setdefault(NameObject('/DR'), DictionaryObject()).get_object()
+    fonts = dr.setdefault(NameObject('/Font'), DictionaryObject()).get_object()
+    for key, base in (('/Helv', '/Helvetica'), ('/HeBo', '/Helvetica-Bold'), ('/Cour', '/Courier'), ('/CoBo', '/Courier-Bold'),
+                      ('/ZaDb', '/ZapfDingbats')):
+        if key not in fonts:
+            f = helv(); f[NameObject('/BaseFont')] = NameObject(base)
+            if base == '/ZapfDingbats':
+                del f['/Encoding']
+            fonts[NameObject(key)] = w._add_object(f)
+    for pg in w.pages:
+        for a in pg.get('/Annots', []):
+            f = a.get_object()
+            if f.get('/T') in ('Approval Date', 'Proof Date'):
+                f[NameObject('/AA')] = DictionaryObject({NameObject('/F'): js('AFDate_FormatEx("mm/dd/yyyy");'),
+                                                         NameObject('/K'): js('AFDate_KeystrokeEx("mm/dd/yyyy");')})
+    for pi, name, caption, (x0, y0, x1, y1) in BUTTONS:
+        pg = w.pages[pi]; bw, bh = x1 - x0, y1 - y0
         tw = len(caption) * 4.4
-        ap = (f'0.95 0.97 1 rg 0 0 {bw} {bh} re f 0.55 G 1 w [4 3] 0 d 1 1 {bw-2} {bh-2} re S '
-              f'BT /Helv 9 Tf 0.35 g {max(4, (bw - tw) / 2):.1f} {bh / 2 - 3:.1f} Td ({caption}) Tj ET')
+        ap = (f'0.965 0.976 0.984 rg 0 0 {bw} {bh} re f 0.62 0.69 0.75 RG 1 w [5 4] 0 d 1 1 {bw-2} {bh-2} re S '
+              f'BT /Helv 9 Tf 0.37 0.42 0.46 rg {max(4, (bw - tw) / 2):.1f} {bh / 2 - 3:.1f} Td ({caption}) Tj ET')
         btn = DictionaryObject({
             NameObject('/Type'): NameObject('/Annot'), NameObject('/Subtype'): NameObject('/Widget'),
             NameObject('/FT'): NameObject('/Btn'), NameObject('/Ff'): NumberObject(65536),
             NameObject('/T'): TextStringObject(name), NameObject('/TU'): TextStringObject(caption),
             NameObject('/Rect'): ArrayObject([FloatObject(v) for v in (x0, y0, x1, y1)]),
             NameObject('/F'): NumberObject(4), NameObject('/P'): pg.indirect_reference,
-            NameObject('/DA'): TextStringObject('/Helv 9 Tf 0.35 g'),
+            NameObject('/DA'): TextStringObject('/Helv 9 Tf 0.37 0.42 0.46 rg'),
             NameObject('/MK'): DictionaryObject({
                 NameObject('/CA'): TextStringObject(caption), NameObject('/TP'): NumberObject(0),
-                NameObject('/BG'): ArrayObject([FloatObject(0.95), FloatObject(0.97), FloatObject(1)]),
                 NameObject('/IF'): DictionaryObject({NameObject('/SW'): NameObject('/A'), NameObject('/S'): NameObject('/P'),
                                                      NameObject('/A'): ArrayObject([FloatObject(0.5), FloatObject(0.5)]),
                                                      NameObject('/FB'): BooleanObject(True)})}),
-            NameObject('/AP'): DictionaryObject({NameObject('/N'): stream(w, ap, (0, 0, bw, bh))}),
+            NameObject('/AP'): DictionaryObject({NameObject('/N'): xobject(w, ap, (0, 0, bw, bh))}),
             NameObject('/A'): js('if (event.target.buttonImportIcon() == 0) event.target.buttonPosition = position.iconOnly;'),
         })
-        ref = w._add_object(btn); annots.append(ref); fields.append(ref)
-
-    # Customer signature: a digital signature field (Acrobat / Reader "Sign").
-    sigf = DictionaryObject({
-        NameObject('/Type'): NameObject('/Annot'), NameObject('/Subtype'): NameObject('/Widget'),
-        NameObject('/FT'): NameObject('/Sig'), NameObject('/T'): TextStringObject('Customer Signature'),
-        NameObject('/TU'): TextStringObject('Customer signature'), NameObject('/F'): NumberObject(4),
-        NameObject('/Rect'): ArrayObject([FloatObject(v) for v in sig]), NameObject('/P'): pg.indirect_reference})
-    ref = w._add_object(sigf); annots.append(ref); fields.append(ref)
-
+        ref = w._add_object(btn); pg['/Annots'].append(ref); fields.append(ref)
+    for pi, name, rect in SIGS:
+        pg = w.pages[pi]
+        sig = DictionaryObject({
+            NameObject('/Type'): NameObject('/Annot'), NameObject('/Subtype'): NameObject('/Widget'),
+            NameObject('/FT'): NameObject('/Sig'), NameObject('/T'): TextStringObject(name),
+            NameObject('/TU'): TextStringObject('Customer signature'), NameObject('/F'): NumberObject(4),
+            NameObject('/Rect'): ArrayObject([FloatObject(v) for v in rect]), NameObject('/P'): pg.indirect_reference})
+        ref = w._add_object(sig); pg['/Annots'].append(ref); fields.append(ref)
+    # Where the proof builder draws the bit map (page 2), stored for app/proof_builder.py.
+    w._root_object[NameObject('/ProofLibraryBitMap')] = ArrayObject([FloatObject(v) for v in bitmap])
     w.set_need_appearances_writer(True)
-    w.add_metadata({'/Title': 'Printing & Encoding Proof', '/Subject': 'Proof Library proof template V1'})
+    w.add_metadata({'/Title': 'Printing & Encoding Proof', '/Subject': 'Proof Library proof template V2'})
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open('wb') as f:
         w.write(f)

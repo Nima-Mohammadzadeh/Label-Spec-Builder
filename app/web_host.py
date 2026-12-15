@@ -257,9 +257,14 @@ class Handler(BaseHTTPRequestHandler):
         if not ls.TEMPLATE.is_file():return self.emit(404,'Proof Template is not installed on this host.')
         try:
             length=int(self.headers.get('Content-Length','0'))
-            if self.headers.get_content_type()!='application/json' or not 0<length<=64*1024:return self.emit(400,'Send the template fields as JSON.')
+            if self.headers.get_content_type()!='application/json' or not 0<length<=5*1024*1024:return self.emit(400,'Send the template fields as JSON.')
             data=json.loads(self.rfile.read(length).decode('utf-8'))
-            pdf,_=ls.fill_template(data.get('fields') if isinstance(data,dict) else None)
+            if not isinstance(data,dict):raise ValueError('Send the template fields as an object.')
+            png=data.get('label_png') or ''
+            import base64,binascii
+            try:png=base64.b64decode(png.split(',',1)[-1],validate=True) if isinstance(png,str) and png else b''
+            except (binascii.Error,ValueError):raise ValueError('Label preview is not valid base64.')
+            pdf,_=ls.fill_template(data.get('fields'),epc_hex=str(data.get('epc_hex') or ''),label_png=png)
         except (ValueError,UnicodeDecodeError) as exc:return self.emit(400,str(exc) or 'Invalid template fields.')
         except Exception:return self.emit(500,'Could not fill the Proof Template.')
         return self.emit(200,pdf,'application/pdf',headers={'Content-Disposition':'attachment; filename="Proof_Template_filled.pdf"'})

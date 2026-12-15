@@ -6,7 +6,7 @@ from pathlib import Path
 
 VERSION = '2.23.0'
 RELEASE_DATE = '2026-12-15'
-RELEASE_NAME = 'Label Spec Builder for new label layouts'
+RELEASE_NAME = 'Label Spec Builder, proof template and Proof Builder'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']

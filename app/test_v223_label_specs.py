@@ -109,6 +109,22 @@ class TemplateTests(unittest.TestCase):
                          ('AB&R', '087818100634', '2.126 x 1.339 in', 'UPC'))
         self.assertEqual(values['approval_date'], '2026-12-10')
 
+    def test_label_snippet_and_encoding_breakdown(self):
+        import io, struct, zlib
+        from pypdf import PdfReader
+        def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+        png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 2, 2, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(b'\x00' + b'\xff' * 6 + b'\x00' + b'\x00' * 6)) + chunk(b'IEND', b'')
+        pdf, _ = ls.fill_template({'Customer': 'Acme'}, epc_hex='3034257BF7194E4000000001', label_png=png)
+        fields = {k: v.get('/V') for k, v in PdfReader(io.BytesIO(pdf)).get_fields().items()}
+        self.assertEqual(fields.get('EPC Hex'), '3034257BF7194E4000000001')
+        self.assertTrue(fields.get('Enc Field 1'))
+        self.assertTrue(fields.get('Seq EPC 2'))
+        # a bad EPC never blocks the proof, it just leaves the breakdown blank
+        pdf, _ = ls.fill_template({'Customer': 'Acme'}, epc_hex='FFFFFFFFFFFFFFFFFFFFFFFF')
+        self.assertTrue(pdf.startswith(b'%PDF-'))
+        with self.assertRaises(ValueError):
+            ls.fill_template({'Customer': 'Acme'}, label_png=b'GIF89a')
+
     def test_bad_item_type_is_left_blank(self):
         _, filled = ls.fill_template({'Customer': 'A', 'Item Type': 'Maybe'})
         self.assertEqual(filled, ['Customer'])

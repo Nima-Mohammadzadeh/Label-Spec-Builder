@@ -83,7 +83,7 @@
       "PO": L.reference || "",
       "Inlay": L.inlay || "",
       "Barcode Type": L.barcode ? L.barcode.type : "None",
-      "Encoding Scheme": [L.scheme, L.encoding && L.encoding.idUri ? `(${L.encoding.idUri})` : ""].filter(Boolean).join(" "),
+      "Encoding Scheme": L.scheme || "",
       "Human Readable": shows.join(", "),
       "Starting Serial": L.startingSerial || "",
       "Item Type": L.upc && L.productNumberType ? "UPC" : (L.itemNumber || L.upc ? "Non-UPC" : ""),
@@ -119,13 +119,28 @@
     const L = lastSpec;
     const name = safeName(["proof", L.customer, L.reference, `${L.layout}-${L.revision}`].filter(Boolean).join("_")) + ".pdf";
     try {
-      const r = await fetch("/label-spec/proof-template.pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: templateFields(L) }) });
+      const body = { fields: templateFields(L), epc_hex: L.encoding ? L.encoding.firstHex : "", label_png: await labelPng() };
+      const r = await fetch("/label-spec/proof-template.pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok) throw new Error(await r.text());
       const blob = await r.blob(), href = URL.createObjectURL(blob), a = document.createElement("a");
       a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(href), 4000);
       flash(`Saved ${name}. Open it in Acrobat to add photos, printer settings and the signature.`);
     } catch (e) { flash("Couldn't fill the Proof Template on the host. Use Proof template data instead."); }
+  }
+  /* The true-size label preview at 300 dpi, for the template's Label Snippet box. */
+  function labelPng() {
+    return new Promise(res => {
+      try {
+        if (!lastSVG || !lastSpec || !lastSpec.sizeIn) return res("");
+        const dpi = 300, w = Math.round(lastSpec.sizeIn[0] * dpi), h = Math.round(lastSpec.sizeIn[1] * dpi);
+        const svg = lastSVG.replace(/width="[^"]*in" height="[^"]*in"/, `width="${w}" height="${h}"`);
+        const img = new Image();
+        img.onload = () => { try { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); res(c.toDataURL("image/png")); } catch (e) { res(""); } };
+        img.onerror = () => res("");
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      } catch (e) { res(""); }
+    });
   }
   async function addFilledTemplateButton() {
     try {
