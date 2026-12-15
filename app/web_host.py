@@ -133,8 +133,7 @@ def proof_details(p,management=False):
             f' <a class="btn secondary" href="{E(__import__("label_specs").prefill_link(p))}" title="Open the Label Spec Builder with this customer, item and label size filled in">Start label spec</a>')
     fields=[('Customer',p.customer),('UPC / Item number',p.item),('Label size',p.size),
             ('Classification',p.classification),('Proof ID',p.id),('PDF last modified',p.date or 'Unknown'),
-            ('Customer approval recorded',str(approved) if approved else 'Not documented'),
-            ('Approval evidence reference',evidence or 'Not documented'),('Next review / renewal date',review)]
+            ('Customer approval date',str(approved) if approved else 'Not documented'),('Next review / renewal date',review)]
     meta=''.join(f'<dt>{E(label)}</dt><dd>{E(value)}</dd>' for label,value in fields)
     badge=f'<span class="status-tag {sig["tone"]}">{E(sig["label"])}</span>'
     body=f"""<section class="intro"><div><div class="eyebrow">QA proof details</div><h2>{E(p.customer)}</h2><p class="muted">Confirm the item, size and approval history before using the PDF.</p></div>{badge}</section>

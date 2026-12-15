@@ -24,7 +24,6 @@ details the label layout doesn't hold. Everything in it prints on the proof:
 | --- | --- |
 | Replaces Proof ID | The PF-... proof this one updates. Filled in for you when you start from a proof's details page. **Find the current proof for this item** lists the active proofs for the item; pick one, or **New item**. |
 | Font type and size, Print, Printer speed, Printer darkness, Rewind orientation | Copied from the proof being replaced when left blank. |
-| Approval email / ticket | Only if the customer has already approved. |
 | Item type | UPC or Non-UPC. Worked out from the item when left on automatic. |
 
 Notes typed in step 2 of the builder print as **Production Notes** on page 2
@@ -66,9 +65,8 @@ Management > Proofs on hold**.
 
 For each proof you can open the PDF, open the spec in the builder, and:
 
-- **Approve and publish**: enter the customer approval date and the approval
-  email / ticket (and who approved, optional), tick the confirmation, and
-  publish. The approval is written onto the proof. If it names a proof in
+- **Approve and publish**: enter the customer approval date (and who
+  approved, optional), tick the confirmation, and publish. The approval is written onto the proof. If it names a proof in
   Replaces Proof ID, that proof is replaced and its PDF moves to
   `_Superseded_Proofs`; nothing is deleted.
 - **Publish customer's signed copy** (desktop): publish the PDF the customer
@@ -85,7 +83,7 @@ again from the same spec makes a new proof that replaces this one.
 - Held proofs are in a folder starting with `_`, so QA search, the PDF links,
   the new-proof monitor and the duplicate cleanup never see them.
 - Room PCs can send proofs and read their status, but only an administrator
-  can publish, and only with the approval date, reference and confirmation.
+  can publish, and only with the customer approval date and confirmation.
 - Approval dates must be on or after the day the proof was made, and not in
   the future.
 - If a replaced proof was already replaced by someone else, publishing stops

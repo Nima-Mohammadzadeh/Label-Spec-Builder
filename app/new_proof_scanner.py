@@ -778,9 +778,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
         try:
             approved_on=simpledialog.askstring('Customer approval date','Enter the actual customer approval date (YYYY-MM-DD). Do not use today unless approved today.'+(' Pre-filled from the PROOF INFO block; check it.' if d.approval_date else ''),initialvalue=d.approval_date,parent=win)
             if approved_on is None:return
-            evidence=simpledialog.askstring('Approval evidence','Enter the customer approval email, ticket or document reference. Keep the evidence in your approved storage.',initialvalue=d.approval_reference,parent=win)
-            if evidence is None:return
-            try:approved_on,evidence=validate_approval(approved_on,evidence,d.date)
+            try:approved_on,evidence=validate_approval(approved_on,d.approval_reference,d.date)
             except ValueError as e:messagebox.showwarning('Approval information required',str(e),parent=win);return
             d=replace(d,approval_date=approved_on,approval_reference=evidence)
         finally:prompt_open=False

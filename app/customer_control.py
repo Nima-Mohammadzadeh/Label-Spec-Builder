@@ -177,7 +177,7 @@ def web_page(lib,state,csrf,query='',scope='actions',selected='',page=1,message=
         pdf_link=f'<p><a class="btn secondary" href="/pdf/{E(r["pid"])}" target="_blank" rel="noopener">Open registered PDF</a></p>' if r['pid'] else ''
         details=f'<section class="card"><h3>{E(r["customer"])} · {E(r["item"])}</h3><p>{E(r["size"])} · {E(r["pid"] or "No proof")}</p><p><strong>{E(r["policy"])}</strong> · Review by {E(r["due"] or "Unknown")}</p><p>Recorded approval: {E(r["approval"] or "Not documented")} · {E(r["reference"])}</p>{pdf_link}'+form('/manage/control/followup',csrf,hidden+f'<label for="state">Follow-up status</label><select name="status" id="state">{state_opts}</select>'+field('owner','Assigned to',f.get('owner',''))+field('next_date','Next follow-up',f.get('next_date',''),'date')+field('note','Contact / action notes',f.get('note',''))+'<p><button>Save follow-up</button></p>')
         if r['pid'] and r['policy']=='Approval date not recorded' and SHA_RE.fullmatch(r['sha']):
-            details+=form('/manage/control/approval',csrf,f'<input type="hidden" name="pid" value="{E(r["pid"])}"><input type="hidden" name="sha" value="{E(r["sha"])}"><h3>Document existing approval</h3><p class="help">Only if the exact existing PDF has documented approval and is under two years old. This does not renew old artwork.</p>'+field('approval_date','Actual approval date',typ='date',required=True)+field('approval_reference','Evidence reference',required=True)+'<label><input type="checkbox" name="confirmed" value="yes" required> I verified the exact artwork and supporting approval evidence.</label><p><button>Record approval</button></p>')
+            details+=form('/manage/control/approval',csrf,f'<input type="hidden" name="pid" value="{E(r["pid"])}"><input type="hidden" name="sha" value="{E(r["sha"])}"><h3>Document existing approval</h3><p class="help">Only if the exact existing PDF has documented approval and is under two years old. This does not renew old artwork.</p>'+field('approval_date','Actual approval date',typ='date',required=True)+'<label><input type="checkbox" name="confirmed" value="yes" required> I verified the exact artwork and supporting approval evidence.</label><p><button>Record approval</button></p>')
         if r['source']=='Active item list':
             details+=form('/manage/control/remove',csrf,hidden+'<label><input type="checkbox" name="confirmed" value="yes" required> Remove from active tracking only; do not alter the proof registry.</label><p><button class="secondary">Stop tracking item</button></p>')
         details+='</section>'
@@ -266,9 +266,7 @@ def desktop(parent,book,root):
         if not messagebox.askyesno('Verify approval','Confirm that this exact PDF and customer approval evidence were reviewed. Do not use this to renew artwork.',parent=win):return
         d=simpledialog.askstring('Approval date','Actual customer approval date (YYYY-MM-DD)',parent=win)
         if d is None:return
-        ref=simpledialog.askstring('Evidence reference','Email, approval document or ticket reference',parent=win)
-        if ref is None:return
-        try:record_existing_approval(book,root,r['pid'],r['sha'],d,ref);reload()
+        try:record_existing_approval(book,root,r['pid'],r['sha'],d,'');reload()
         except Exception as e:error(e)
     def remove():
         r=current()
