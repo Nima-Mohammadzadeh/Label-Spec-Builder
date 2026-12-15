@@ -7,7 +7,8 @@ For anyone changing Proof Library's code, running its tests, or preparing a rele
 These shape almost every module, so keep them when you change things:
 
 - **Standard library plus vendored packages only.** Tkinter for the desktop, `http.server` for the browser host,
-  no JavaScript frameworks or external web assets. openpyxl, et_xmlfile, pypdf and typing_extensions are vendored
+  plain HTML/CSS/JS for browser pages (the Spec Builder is one self-contained HTML file), no frameworks or
+  external web assets. openpyxl, et_xmlfile, pypdf and typing_extensions are vendored
   in `app/_vendor` and loaded by `bundled_runtime.py`. Nothing is ever pip-installed at runtime.
 - **The Excel workbook is the database.** The master registry is an `.xlsx` on the proof share. Reads use a fast
   direct XML reader (`proof_lookup.py`); writes go through openpyxl with staging, a lock, a backup, and validation.
@@ -26,16 +27,17 @@ Launch_Proof_Library.bat        Windows entry point: finds Python 3.10+ with Tk,
 Host_Configuration.json         per-install settings (see SETUP_AND_HOSTING.md)
 Active_Items_Import_Template.csv
 README.md, docs/                current documentation
+templates/Proof_Template.pdf    fillable two-page Printing & Encoding Proof (built by tools/build_proof_template.py)
 *.txt                           release notes and verification logs from each version (historical)
 app/
   _vendor/                      vendored third-party packages (do not edit)
-  assets/                       icons, logo, splash, header images
+  assets/                       icons and images, plus label_spec_builder.html and label_spec_bridge.js
   Proof_Registry_Optimized.xlsx bundled sample / first-install registry (808 reviewed proofs)
   *.py                          application modules (below)
   test_*.py                     unittest suites
   *_gui_test.py, *_smoke_test.py  desktop GUI checks, run as scripts
 updater/                        in-place updater source (bat scripts, updater.py, baseline manifest)
-tools/                          build_updater.py and test_updater.py for packaging and testing the updater
+tools/                          build_updater.py, test_updater.py (updater), build_proof_template.py (template PDF)
 ```
 
 ## Modules
@@ -48,7 +50,14 @@ tools/                          build_updater.py and test_updater.py for packagi
 | `branding.py` | Window icons, header mark, splash screen. |
 | `proof_lookup.py` | Registry reader (direct XLSX XML parsing), `Proof` records, PDF resolution with hash verification, and the desktop Proof Search / Proof Management window. `--check` and `--verify-pdfs` run the CLI checks. |
 | `new_proof_scanner.py` | New-proof discovery (incremental, cached by file signature), candidate review, canonical PDF naming, and `publish()`: lock, stage, backup, append or replace, archive to `_Superseded_Proofs`. Also the New proofs monitor UI and V2.21 auto-match. |
-| `proof_info.py` | Parses the PROOF INFO text block from PDF text (V2.22). See [PROOF_INFO_BLOCK.md](PROOF_INFO_BLOCK.md). |
+| `proof_info.py` | Reads proof details from the proof template's form fields (V2.22.1) or a PROOF INFO text block (V2.22), including a builder-assigned Proof ID. See [PROOF_TEMPLATE.md](PROOF_TEMPLATE.md). |
+| `epc_engine.py` | EPC encoding and decoding: SGTIN-96, SSCC-96, USDOD-96, GRAI-96, GRAI-170, GIAI-96, GIAI-202. |
+| `encoding_breakdown.py` | Turns an EPC into the proof's Encoding Breakdown rows (tag URI, bit map, field table, first five tags). |
+| `proof_builder.py`, `proof_builder_gui.py` | Desktop Proof Builder: fills `templates/Proof_Template.pdf` with job details, label snippet, and encoding breakdown. |
+| `label_specs.py` | Host side of the Label Spec Builder: shared specs in `<root>/_Label_Specs` (atomic writes, `_Deleted` on delete), proof template data. |
+| `proof_handoff.py` | Proofs on hold (V2.24): assigns the Proof ID, fills the template, stores `_Proofs_On_Hold/<id>/` (`proof.pdf`, `job.json`, `versions/`), and approve-and-publish (replace included) or cancel. |
+| `handoff_gui.py` | Desktop *Proofs on hold* window in the Proof Monitor. |
+| `workspace.py` | One-page browser workspace (V2.25): page, script, style, `/api/search`, `/api/proof/<id>`, and `/embed.js`. |
 | `proof_cleanup.py` | V2.21 duplicate cleanup: moves verified-redundant copies to `_Cleanup/<timestamp>/` with `cleanup_log.csv`, and restores a batch. |
 | `monitor_state.py` | Session-scoped "new proof" notifications, no GUI or workbook dependencies. |
 | `proof_age.py` | Date parsing and two-year anniversary screening. |
@@ -60,19 +69,26 @@ tools/                          build_updater.py and test_updater.py for packagi
 | `install_registry.py`, `restore_bundled.py` | Guarded installation of the bundled registry (preview, backup, typed confirmation). |
 | `lan_setup.py` | Room network dialog: private address and CIDR validation, firewall command text. |
 | `hosted_management.py` | Hosted access dialog, password hashing (PBKDF2), sessions, CSRF, and the browser management pages. |
-| `web_host.py` | The browser host: `ThreadingHTTPServer` with client allowlist, optional TLS, registry cache, routes for QA, `/health`, and `/manage/*`. |
+| `web_host.py` | The browser host: `ThreadingHTTPServer` with client allowlist, optional TLS, registry cache, and all routes (workspace, classic QA, Spec Builder, `/health`, `/manage/*`). |
 | `web_ui.py` | Shared HTML/CSS for all browser pages. |
 
 ### Browser routes
 
-| Route | Method | Notes |
-| --- | --- | --- |
-| `/` | GET | QA search page |
-| `/proof/<id>`, `/pdf/<id>` | GET | Proof details and verified PDF |
-| `/revision` | GET | Registry revision, polled by browsers to auto-refresh |
-| `/health` | GET | Status, mode, revision, version, start time |
-| `/manage`, `/manage/review`, `/manage/pdf`, `/manage/status`, `/manage/coverage.csv` | GET | Management (signed in) |
-| `/manage/login`, `/manage/logout`, `/manage/scan`, `/manage/preview`, `/manage/publish`, `/manage/control/*` | POST | Management actions, CSRF and origin checked |
+| Route | Notes |
+| --- | --- |
+| `/` | One-page workspace (or the classic search page with `"home_page": "classic"`, or when a query string is given) |
+| `/search` | Classic QA search page |
+| `/proof/<id>`, `/pdf/<id>` | Proof details and verified PDF |
+| `/api/search`, `/api/proof/<id>` | Read-only JSON for the workspace (same rules as QA search) |
+| `/workspace.js`, `/workspace.css`, `/embed.js` | Workspace assets; `embed.js` hides a page's header inside the workspace |
+| `/revision`, `/health` | Registry revision for auto-refresh; status, mode, revision, version, start time |
+| `/label-spec`, `/label-spec/api/specs[/...]` | Spec Builder page and shared spec storage (same-origin JSON only, under 1 MB) |
+| `/label-spec/api/jobs`, `/label-spec/api/library[/...]` | Send to Proof Library, hold status, current proofs for an item |
+| `/label-spec/proof-template.json`, `/label-spec/proof-template.pdf` | Template field list and filled proof PDF |
+| `/manage`, `/manage/review`, `/manage/pdf`, `/manage/status`, `/manage/api/summary` | Management pages and tab counts (signed in) |
+| `/manage/holding`, `/manage/holding/pdf`, POST `/manage/holding/release`, `/manage/holding/cancel` | Proofs on hold |
+| `/manage/customer-control`, `*.csv` exports (`coverage`, `age-report`, `customer-control`, `customer-history`) | Follow-ups and Reports |
+| POST `/manage/login`, `/logout`, `/scan`, `/preview`, `/publish`, `/control/*` | Management actions, CSRF and origin checked |
 
 ## Data formats
 
@@ -92,7 +108,11 @@ The publisher refuses to write a workbook whose headers don't match exactly (`HE
 form and are mapped onto the configured proof root.
 
 **Approval record.** Appended to the Notes cell as `Customer approval record: {"date":"YYYY-MM-DD","reference":"..."}`
-(see `customer_policy.py`). Don't edit these by hand.
+(see `customer_policy.py`). Since V2.24.1 only the date is required and `reference` is usually empty; a date
+alone counts as documented. Don't edit these by hand.
+
+**Specs and held proofs.** One `.json` per spec in `<root>/_Label_Specs`; each held proof is a folder in
+`<root>/_Proofs_On_Hold/<Proof ID>/`. Both live under `_` folders, so the scanner and cleanup ignore them.
 
 **Customer control sidecar.** `<workbook stem>_Customer_Control.json` beside the workbook, with a lock file,
 optimistic revision checks, and rolling backups.
@@ -109,7 +129,7 @@ Windows (Command Prompt):
 ```bat
 cd app
 set PYTHONPATH=_vendor
-python -m unittest test_bundled_restore test_coverage test_customer_control test_fixture_approval test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v222_proof_info test_v26 test_version test_web_host
+python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v26 test_version test_web_host
 ```
 
 Linux or a CI box (Tk needs a display, so use Xvfb; on Ubuntu install `python3-tk` and `xvfb`):
@@ -119,11 +139,14 @@ cd app
 PYTHONPATH=_vendor xvfb-run -a python3 -m unittest $(ls test_*.py | sed 's/\.py$//')
 ```
 
-Expected on V2.22.0: **127 tests, 1 skipped, OK.** Don't use `unittest discover`; pass the module names as above.
+Expected on V2.26.0: **176 tests, 1 skipped, OK.** Don't use `unittest discover`; pass the module names as above.
 
 Desktop GUI checks are separate scripts, each run on its own from `app` with the same `PYTHONPATH`, for
 example `python integrated_gui_test.py` and `python integrated_gui_test.py --qa-only`. The full list is the
 `'tests'` entry in `TASKS` in `launcher.py`, which is also what **Full release checks** runs.
+
+> Note: as of V2.26.0 the launcher's **Full release checks** list doesn't include `test_v224_handoff` or
+> `test_v225_workspace`. Run the command above to cover everything.
 
 All tests use temporary folders and the bundled workbook. None touch `Z:\` or a live registry.
 

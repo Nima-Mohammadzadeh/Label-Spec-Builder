@@ -88,8 +88,13 @@ The host lets other PCs search proofs in a browser. It has two access modes:
 
 | Mode | What browser users get | Requirements |
 | --- | --- | --- |
-| **Read-only QA** (default) | Search, proof details, open PDF | LAN settings below |
-| **QA + protected Proof Management** | Above, plus `/manage`: review and publish new proofs, Customer Control Center, exports | A management password (12+ characters). From other PCs, **HTTPS is required**: a TLS certificate and key from IT |
+| **Read-only QA** (default) | The one-page workspace with **Find a proof** and **Build a proof** (Label Spec Builder) | LAN settings below |
+| **QA + protected Proof Management** | Above, plus the admin tabs: **Proofs on hold**, **New PDFs**, **Follow-ups**, **Reports** | A management password (12+ characters). From other PCs, **HTTPS is required**: a TLS certificate and key from IT |
+
+In both modes, room PCs can save shared label specs to `<proof root>\_Label_Specs` and send proofs to
+*Proofs on hold*. Neither publishes anything or changes the registry; only a signed-in administrator can
+publish. To make the host strictly read-only, set `label_specs_shared` and `proof_handoff` to `false` (see the
+reference below).
 
 ### 1. Room network access
 
@@ -128,7 +133,9 @@ after 30 minutes idle, logins are rate-limited, and forms are protected against 
    the real URL and a **Copy QA address** button. Example only: `http://192.168.1.25:8765/`.
 3. Keep that window open (minimising is fine). **Closing it stops the host.** Stop it gracefully and let
    any publish finish first.
-4. On a **second physical PC**, open the URL in Edge or Chrome, search a known UPC, and open its PDF.
+4. On a **second physical PC**, open the URL in Edge or Chrome. You get the one-page workspace
+   ([ONE_PAGE_WORKSPACE.md](ONE_PAGE_WORKSPACE.md)). On **Find a proof**, search a known UPC and open its PDF.
+   On the host itself, the launcher's **Open the one-page workspace in your browser** does the same.
 
 For permanent use, IT should give the host a fixed IP or DHCP reservation, keep it powered on, and agree on
 how the host is started after a reboot. Restart the host after changing any access setting.
@@ -149,23 +156,30 @@ where possible; they validate every value.
 | `host_access` | `read-only` | `read-only` or `management`. |
 | `management_password` | (absent) | Salted password hash, written by the access dialog. Never type it by hand. |
 | `tls_certificate`, `tls_private_key` | `""` | Absolute paths to PEM files. Both or neither. |
+| `home_page` | (absent) = workspace | Set to `"classic"` to keep the pre-V2.25 QA search page at `/`. The classic page is always at `/search`. |
+| `label_specs_shared` | (absent) = `true` | `false` stops the host saving specs to `_Label_Specs`; the builder then saves on each PC. |
+| `proof_handoff` | (absent) = `true` | `false` turns off *Send to Proof Library* from the Spec Builder. |
+
+The last three are optional and not in the shipped file; add them only to change the default. Restart the host after editing.
 
 ## Upgrading
 
-Existing installs are upgraded **in place** with the release's updater package. For V2.22 that is
-`Proof_Library_V2_22_In_Place_Updater.zip`. It upgrades an unmodified **V2.17, V2.18, V2.19 or V2.20** install
-straight to V2.22.0.
+Existing installs are upgraded **in place** with the release's updater package. For V2.26.0 that is the
+*Proof Library V2.26.0 in-place updater* zip. It upgrades an unmodified install of **V2.17, V2.18, V2.19, V2.20,
+V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1 or V2.25.0** straight to V2.26.0.
 
-1. Close Proof Library, the New proofs monitor, the shared host, and Excel.
+1. Close Proof Library, the Proof Monitor, the shared host, and Excel.
 2. Back up the app folder, the live workbook, and its `_Customer_Control.json` using your normal IT backup.
-3. Extract the zip to a **separate folder**, not on top of the install. You get `Proof_Library_V2_22_Updater\`
-   with `READ_ME_FIRST.txt`, `Check_Update_Compatibility.bat`, `Run_Proof_Library_Updater.bat`,
-   `Rollback_Last_Update.bat`, and the updater files.
-4. Run **`Check_Update_Compatibility.bat`** and pick the existing install folder. This is a dry run: it detects
-   the installed version, lists every file it would change, and changes nothing.
+3. Extract the zip to a **separate folder**, not on top of the install. It contains `READ_ME_FIRST.txt`,
+   `Check_Update_Compatibility.bat`, `Run_Proof_Library_Updater.bat`, `Rollback_Last_Update.bat`, and the
+   updater files.
+4. Run **`Check_Update_Compatibility.bat`** and pick the existing install folder. This is a dry run: it checks
+   every installed file against the known hashes for its version, lists what it would change, and changes nothing.
+   It refuses a hand-edited or running install.
 5. Run **`Run_Proof_Library_Updater.bat`**, pick the same folder, and type `UPDATE`.
-6. Start Proof Library normally. The launcher title and header should show **V2.22.0**, and
-   `http://<host>:8765/health` should return `"version":"2.22.0"`.
+6. Start Proof Library normally. The launcher title and header should show **V2.26.0**, and
+   `http://<host>:8765/health` should return `"version":"2.26.0"`. The host's home page is now the one-page
+   workspace.
 7. Run **Verification & support > Full release checks** and **Live registry check**, then check from the host
    and a second PC.
 
@@ -176,9 +190,9 @@ The updater only replaces software files. It never touches proof PDFs, the Excel
 **To roll back**, run `Rollback_Last_Update.bat` and type `ROLLBACK`. It restores the previous software files
 only; your data is unaffected either way.
 
-After upgrading to V2.21 or later, the monitor starts moving duplicate PDF copies to `<proof root>\_Cleanup\`.
-Turn that off or undo it from **Options** in the New proofs monitor (see
-[DAILY_WORKFLOW.md](DAILY_WORKFLOW.md#duplicate-copies-and-the-_cleanup-folder)).
+Things operators will notice after upgrading from V2.20 or older: duplicate PDF copies start moving to
+`<proof root>\_Cleanup\` (turn it off or undo it from **Options** in the Proof Monitor), the browser home page
+is the tabbed workspace, and publishing asks for the approval date only.
 
 Each start is logged to `%LOCALAPPDATA%\Proof_Library\Version_History.csv`, so you can confirm which version
 each PC ran and when.
@@ -196,7 +210,7 @@ All of these are in the launcher under **Verification & support**:
 | **Live registry check** | The configured workbook opens and its records are valid. |
 | **Full PDF link check** | Every registered PDF exists and matches its stored SHA-256. Read-only; can take minutes over the network. |
 | **Full release checks** | Runs the automated test suite and desktop GUI checks on this PC. |
-| **Current proof coverage report** | Compares the registry against an active item CSV (optional). See [DAILY_WORKFLOW.md](DAILY_WORKFLOW.md#coverage-report). |
+| **Current proof coverage report** | Compares the registry against an active item CSV (optional). See [DAILY_WORKFLOW.md](DAILY_WORKFLOW.md#reports). |
 | **Offline sample** | Opens the bundled sample registry read-only, to check the app works without the share. |
 
 Before rolling out to the department, also do an onsite check with a **copy** of the workbook and some test
@@ -215,6 +229,7 @@ Test-NetConnection -ComputerName HOST_IP -Port 8765
 | --- | --- |
 | `TcpTestSucceeded : False` | Host window still open? Address and port match? Host IP changed? Firewall rule active on the right profile? IT allows routing between the subnets? |
 | TCP works but the page won't load | Is the client's IP in `allowed_clients`? Proxy settings? `http` vs `https`? Certificate trusted on the client? |
+| Sign-in to management fails in Chrome or Edge | Upgrade to V2.25.0 or later (fixes a rejected-origin problem). Check you're on the `https://` address for remote management. |
 | Page loads, no proofs | Open `http://HOST_IP:8765/health`. Then check the registry source and the Reviewed count on the host. Don't restore the bundled registry. |
 | PDF won't open | The host's own access to the proof share, and the recorded path and hash (run Full PDF link check). Client drive mapping is not needed. |
 | "Port in use" | An old host is still running, or pick another approved port and update the firewall rule and bookmarks. |
