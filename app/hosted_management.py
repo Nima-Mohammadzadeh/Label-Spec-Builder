@@ -178,9 +178,11 @@ def review_page(m,session,token,values=None,error=''):
 
 def confirmation_page(session,plan,values=None,error=""):
     values=values or {}
+    token,c,old=plan
+    # V2.21/V2.22: default to the matched proof and the approval read from the PROOF INFO block.
+    values={"choice":next((str(i) for i,p in enumerate(old) if c.replaces and p.id==c.replaces),""),"approval_date":c.approval_date,"approval_reference":c.approval_reference,**values}
     choice=values.get("choice", "")
     def chosen(v):return " selected" if choice==v else ""
-    token,c,old=plan
     options=f'<option value="keep"{chosen("keep")}>Register separately (keep existing proofs)</option>'+''.join(f'<option value="{i}"{chosen(str(i))}>Replace {E(p.id)} — {E(p.customer)} / {E(p.item)} / {E(p.size)}</option>' for i,p in enumerate(old))
     summary=''.join(f'<dt>{k}</dt><dd>{E(v)}</dd>' for k,v in [('Customer',c.customer),('UPC / Item',c.item),('Label size',c.size),('Type',c.classification),('Proof ID',c.id),('Modified date',c.date)])
     confirmation=f'<label for="approval_date">Actual customer approval date</label><input id="approval_date" name="approval_date" type="date" value="{E(values.get("approval_date","")[:10])}" required><label for="approval_reference">Approval evidence reference</label><input id="approval_reference" name="approval_reference" maxlength="350" value="{E(values.get("approval_reference","")[:350])}" required placeholder="Email subject / ticket / approval document"><p class="help">Record the actual date and retain evidence in approved storage. Do not change timestamps to bypass renewal.</p><p class="banner"><label><input type="checkbox" name="artwork_confirmed" value="yes" required> I verified this exact proof and its specifications, and obtained customer approval for current use.</label></p>'

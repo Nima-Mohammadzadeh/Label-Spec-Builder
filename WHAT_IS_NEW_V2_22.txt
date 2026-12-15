@@ -1,0 +1,30 @@
+PROOF LIBRARY V2.22 - PROOF INFO BLOCK AND VERSION NUMBER
+=========================================================
+Includes everything in V2.21 (see WHAT_IS_NEW_V2_21.txt).
+
+1. PROOF INFO block is read automatically
+   The artwork team adds a labelled "PROOF INFO" text block to each proof
+   (see docs/PROOF_INFO_BLOCK.md). The Proof Monitor reads it and pre-fills
+   customer, type, UPC / item number, description and label size. A
+   "Replaces Proof ID" links the new proof to the one it updates. Approval
+   date and reference pre-fill the approval prompts (desktop and browser).
+   Operators still check everything and confirm approval before publishing.
+
+2. Version number everywhere
+   app\version.py is the single source of the version (now 2.22.0).
+   Shown in: launcher title and header, Proof Search and Proof Monitor
+   window titles, every hosted web page header, and /health (version and
+   start time). Each launcher and hosted-server start is logged to
+   %LOCALAPPDATA%\Proof_Library\Version_History.csv with time, version,
+   component, computer and app folder.
+
+FILES CHANGED
+   app\version.py, app\proof_info.py (new)
+   app\new_proof_scanner.py, app\hosted_management.py, app\launcher.py,
+   app\proof_lookup.py, app\web_host.py, app\web_ui.py
+   app\test_v222_proof_info.py, app\test_version.py (new, 10 tests)
+   docs\PROOF_INFO_BLOCK.md (artwork team guide)
+
+VERIFICATION (cloud test host, disposable data)
+   127 automated tests passed, 1 skipped as before. All 14 desktop checks passed.
+   Still to do: test on the real Windows host and a second encoding-room PC.

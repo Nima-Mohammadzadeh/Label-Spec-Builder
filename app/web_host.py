@@ -182,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
             try:lib,rev=self.server.cache.snapshot(force=u.path!='/revision')
             except Exception:return self.emit(503,'Registry unavailable. Ask administrator to check the host and refresh.')
             if u.path=='/revision':return self.emit(200,json.dumps({'revision':rev}),'application/json')
-            if u.path=='/health':return self.emit(200,json.dumps({'status':'ok','role':'qa-and-management' if self.server.management else 'read-only-qa','registry':'available','revision':rev}),'application/json')
+            if u.path=='/health':return self.emit(200,json.dumps({'status':'ok','role':'qa-and-management' if self.server.management else 'read-only-qa','registry':'available','revision':rev,'version':__import__('version').VERSION,'started':__import__('version').STARTED}),'application/json')
             if u.path=='/':return self.emit(200,page(lib,rev,parse_qs(u.query,max_num_fields=12),bool(self.server.management)),'text/html; charset=utf-8')
             is_details=u.path.startswith('/proof/')
             pid=u.path.removeprefix('/proof/' if is_details else '/pdf/')
@@ -355,6 +355,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--config',default=str(CONFIG));p.add_argument('--host-only',action='store_true');p.add_argument('--open-browser',action='store_true');a=p.parse_args()
     from bundled_runtime import bootstrap
     print('Bundled packages:',bootstrap(),flush=True)
+    import version;version.record_start('hosted server');print('Proof Library',version.LABEL,'started',version.STARTED,flush=True)
     address,port,allowed,root,book,cert,key=settings(a.config)
     if not root.is_dir():raise FileNotFoundError('Proof root unavailable: '+str(root))
     cache=RegistryCache(book,root);lib,_=cache.snapshot()

@@ -46,7 +46,7 @@ class Launcher:
         self.logoffset = 0
         self.buttons = []
         set_window_icon(root)
-        root.title('Proof Library | V2.20')
+        from version import title as _title,record_start;root.title(_title());record_start('launcher')
         root.geometry('900x760')
         root.minsize(740,650)
         root.configure(bg='#f2f5f8')
@@ -60,7 +60,8 @@ class Launcher:
         header_mark(head,'#123b50')
         titlebox=tk.Frame(head,bg='#123b50');titlebox.pack(side='left')
         tk.Label(titlebox,text='PROOF LIBRARY',font=('Segoe UI',24,'bold'),fg='white',bg='#123b50').pack(anchor='w')
-        tk.Label(titlebox,text='Quality assurance  /  One workspace',font=('Segoe UI',10),fg='#c5dce7',bg='#123b50').pack(anchor='w')
+        import version as _v
+        tk.Label(titlebox,text=f'Quality assurance  /  One workspace  /  {_v.LABEL}  ({_v.RELEASE_DATE})',font=('Segoe UI',10),fg='#c5dce7',bg='#123b50').pack(anchor='w')
         body=tk.Frame(root,bg='#f2f5f8',padx=24,pady=18);body.pack(fill='both',expand=True)
         tk.Label(body,text='Choose your workspace',font=('Segoe UI',15,'bold'),bg='#f2f5f8',fg='#183b4b').pack(anchor='w')
         cards=tk.Frame(body,bg='#f2f5f8');cards.pack(fill='x',pady=(12,12));cards.columnconfigure((0,1),weight=1,uniform='cards')

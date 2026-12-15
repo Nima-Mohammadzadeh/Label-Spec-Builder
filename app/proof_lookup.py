@@ -282,7 +282,7 @@ def launch_gui(workbook, root, *, interval=60, allow_publish=True, automatic=Tru
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
     from branding import set_app_id, set_window_icon, header_mark
-    set_app_id(); win=tk.Tk(); set_window_icon(win); win.title('Proof Library | v2.20'); win.geometry('1280x760'); win.minsize(1000,680)
+    set_app_id(); win=tk.Tk(); set_window_icon(win); win.title(__import__('version').title('Proof Search')); win.geometry('1280x760'); win.minsize(1000,680)
     bg='#F4F6FA'; ink='#172B3A'; muted='#526779'; accent='#126B79'; white='#FFFFFF'
     win.configure(bg=bg)
     style=ttk.Style(win); style.theme_use('clam')
