@@ -61,7 +61,7 @@ class RegistryCache:
 
 from web_ui import CSS,JS,QUEUE_JS,document,E
 
-def page(lib,rev,params,management=False):
+def page(lib,rev,params,management=False,base='/search'):
     def val(k):return params.get(k,[''])[0][:250]
     q,customer,size,cls=map(val,('q','customer','size','classification'))
     visible=[p for p in lib.records if approved(p)]
@@ -80,7 +80,7 @@ def page(lib,rev,params,management=False):
     pages=max(1,(len(results)+49)//50);pagen=min(pagen,pages)
     def link(n=1,**overrides):
         args=dict(q=q,customer=customer,size=size,classification=cls,page=n,sort=sort,dir=direction,age=age,review=review);args.update(overrides)
-        return E('/?'+urlencode(args))
+        return E(base+'?'+urlencode(args))
     counts={}
     for p in lib.records:counts[p.id]=counts.get(p.id,0)+1
     rows=[]
@@ -103,7 +103,7 @@ def page(lib,rev,params,management=False):
         headers.append(f'<th scope="col" aria-sort="{state}"'+(' class="proof-id"' if key=='id' else '')+f'><a href="{link(sort=key,dir="desc" if sort==key and direction=="asc" else "asc")}">{label}{arrow}</a></th>')
     previous=f'<a class="btn secondary" href="{link(pagen-1)}">Previous</a>' if pagen>1 else ''
     following=f'<a class="btn secondary" href="{link(pagen+1)}">Next</a>' if pagen<pages else ''
-    empty='<tr><td colspan="5" class="empty"><strong>No matching proofs.</strong><span class="muted">Try a different UPC or remove a filter.</span><p><a href="/">Clear search</a></p></td></tr>'
+    empty=f'<tr><td colspan="5" class="empty"><strong>No matching proofs.</strong><span class="muted">Try a different UPC or remove a filter.</span><p><a href="{E(base)}">Clear search</a></p></td></tr>'
     filters=field('customer','Customer',customer,'All customers',customers)+field('size','Label size',size,'Any size',sizes)+f'<div class="filter"><label for="classification">Type</label><select id="classification" name="classification">{opts}</select></div>'
     review_options="".join(f'<option value="{E(k)}"'+(' selected' if review==k else '')+f'>{E(label)}</option>' for k,label in FILTERS.items())
     age_options="".join(f'<option value="{k}"'+(" selected" if age==k else "")+f'>{E(v)}</option>' for k,v in AGE_LABELS.items())
@@ -119,7 +119,7 @@ def page(lib,rev,params,management=False):
         quick_pill('approval',f'Approval not documented · {sum(signals[p.row]["bucket"]=="approval" for p in visible):,}'),
         quick_pill('upcoming',f'Due within 90 days · {sum(signals[p.row]["bucket"]=="upcoming" for p in visible):,}')
     ))+'</div>' 
-    body=f'''<section class="intro"><div><div class="eyebrow">QA workspace</div><h2>Find a proof</h2><p class="muted">Scan a barcode or enter an item to find the current reviewed proof.</p></div><div class="pill"><span class="dot"></span> Read-only · Live registry</div></section>{age_bar}{quick}<div id="notice" class="banner" role="status" hidden></div><form class="search" action="/" method="get"><div class="searchbar"><div class="query"><label for="q">Search proofs</label><input id="q" name="q" value="{E(q)}" placeholder="Scan UPC, search customer, item or Proof ID" autocomplete="off" maxlength="250" autofocus></div><button>Search</button><a class="btn secondary" href="/">Clear</a></div><div class="help">Press Enter to search · Ctrl+K to focus search</div><details class="filters"{' open' if customer or size or cls or age or review!='all' else ''}><summary>Filter by customer, size, type or age{(' · filters active' if customer or size or cls or age or review!='all' else '')}</summary><div class="fields">{filters}<div class="filter"><label for="age">Artwork age</label><select id="age" name="age">{age_options}</select></div><div class="filter"><label for="review">Approval / renewal review</label><select id="review" name="review">{review_options}</select></div><button class="secondary">Apply filters</button></div></details></form><div class="topline"><strong>{len(results):,} results</strong><span class="muted">{len(visible):,} reviewed proofs • {len(lib.records):,} total</span><nav aria-label="Result pages (top)">{previous} {following}</nav></div><div class="results qa-results"><table><thead><tr>{''.join(headers)}<th scope="col" class="action">Proof</th></tr></thead><tbody>{''.join(rows) or empty}</tbody></table></div><div class="pager"><span class="muted">Page {pagen} of {pages} · {((pagen-1)*50+1) if results else 0}–{min(pagen*50,len(results))} of {len(results):,}</span><nav aria-label="Result pages">{previous}{following}</nav></div>'''
+    body=f'''<section class="intro"><div><div class="eyebrow">QA workspace</div><h2>Find a proof</h2><p class="muted">Scan a barcode or enter an item to find the current reviewed proof.</p></div><div class="pill"><span class="dot"></span> Read-only · Live registry</div></section>{age_bar}{quick}<div id="notice" class="banner" role="status" hidden></div><form class="search" action="{E(base)}" method="get"><div class="searchbar"><div class="query"><label for="q">Search proofs</label><input id="q" name="q" value="{E(q)}" placeholder="Scan UPC, search customer, item or Proof ID" autocomplete="off" maxlength="250" autofocus></div><button>Search</button><a class="btn secondary" href="{E(base)}">Clear</a></div><div class="help">Press Enter to search · Ctrl+K to focus search</div><details class="filters"{' open' if customer or size or cls or age or review!='all' else ''}><summary>Filter by customer, size, type or age{(' · filters active' if customer or size or cls or age or review!='all' else '')}</summary><div class="fields">{filters}<div class="filter"><label for="age">Artwork age</label><select id="age" name="age">{age_options}</select></div><div class="filter"><label for="review">Approval / renewal review</label><select id="review" name="review">{review_options}</select></div><button class="secondary">Apply filters</button></div></details></form><div class="topline"><strong>{len(results):,} results</strong><span class="muted">{len(visible):,} reviewed proofs • {len(lib.records):,} total</span><nav aria-label="Result pages (top)">{previous} {following}</nav></div><div class="results qa-results"><table><thead><tr>{''.join(headers)}<th scope="col" class="action">Proof</th></tr></thead><tbody>{''.join(rows) or empty}</tbody></table></div><div class="pager"><span class="muted">Page {pagen} of {pages} · {((pagen-1)*50+1) if results else 0}–{min(pagen*50,len(results))} of {len(results):,}</span><nav aria-label="Result pages">{previous}{following}</nav></div>'''
     return document(body,'QA Search',management=management,script='<script defer src="/refresh.js"></script>',attrs=f'data-revision="{rev}"')
 
 def proof_details(p,management=False):
@@ -129,7 +129,7 @@ def proof_details(p,management=False):
     sig=signal(p);approved,evidence=approval(p)
     review=str(sig['due']) if sig['due'] else 'Requires date verification'
     action=(f'<a class="btn" href="/pdf/{quote(p.id)}" target="_blank" rel="noopener">Open verified PDF</a>'
-            f' <a class="btn secondary" href="/?q={quote(p.item)}">Back to matching proofs</a>'
+            f' <a class="btn secondary" href="/search?q={quote(p.item)}">Back to matching proofs</a>'
             f' <a class="btn secondary" href="{E(__import__("label_specs").prefill_link(p))}" title="Open the Label Spec Builder with this customer, item and label size filled in">Start label spec</a>')
     fields=[('Customer',p.customer),('UPC / Item number',p.item),('Label size',p.size),
             ('Classification',p.classification),('Proof ID',p.id),('PDF last modified',p.date or 'Unknown'),
@@ -144,7 +144,7 @@ def proof_details(p,management=False):
 class Server(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self,address,cache,allowed,management=None):
-        self.cache=cache;self.allowed=allowed;self.management=management;self.label_specs=True;self.proof_handoff=True;self.slots=threading.BoundedSemaphore(12);self.tls_context=None;super().__init__(address,Handler)
+        self.cache=cache;self.allowed=allowed;self.management=management;self.label_specs=True;self.home='workspace';self.proof_handoff=True;self.slots=threading.BoundedSemaphore(12);self.tls_context=None;super().__init__(address,Handler)
     def verify_request(self,request,address):
         peer=ipaddress.IPv4Address(address[0]);return peer.is_loopback or any(peer in n for n in self.allowed)
     def process_request(self,request,address):
@@ -165,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,format,*args):pass # Do not log customer searches or UPCs.
     def emit(self,status,body,ctype='text/plain; charset=utf-8',pdf=False,headers=None,csp=None):
         if isinstance(body,str):body=body.encode('utf-8')
-        self.send_response(status);self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Security-Policy',csp or "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_response(status);self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','SAMEORIGIN');self.send_header('Content-Security-Policy',csp or "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'")
         if pdf:self.send_header('Content-Disposition','inline; filename="proof.pdf"')
         for name,value in (headers or {}).items():self.send_header(name,value)
         self.end_headers();self.wfile.write(body)
@@ -178,13 +178,30 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/style.css':return self.emit(200,CSS,'text/css; charset=utf-8')
             if u.path=='/queue.js':return self.emit(200,QUEUE_JS,'text/javascript; charset=utf-8')
             if u.path=='/refresh.js':return self.emit(200,JS,'text/javascript; charset=utf-8')
+            if u.path in ('/workspace.js','/workspace.css','/embed.js'):
+                import workspace as ws
+                body,kind={'/workspace.js':(ws.JS,'javascript'),'/workspace.css':(ws.CSS,'css'),'/embed.js':(ws.EMBED_JS,'javascript')}[u.path]
+                return self.emit(200,body,f'text/{kind}; charset=utf-8')
+            if u.path=='/' and self.server.home=='workspace' and not u.query:
+                import workspace as ws
+                return self.emit(200,ws.page_html(management=bool(self.server.management)),'text/html; charset=utf-8',csp=ws.CSP)
             if u.path=='/label-spec' or u.path=='/label_spec_bridge.js' or u.path.startswith('/label-spec/'):return self.label_spec_get(u)
-            if u.path not in ('/','/revision','/health') and not u.path.startswith(('/pdf/','/proof/')):return self.emit(404,'Not found')
+            if u.path not in ('/','/search','/revision','/health','/api/search') and not u.path.startswith(('/pdf/','/proof/','/api/proof/')):return self.emit(404,'Not found')
             try:lib,rev=self.server.cache.snapshot(force=u.path!='/revision')
             except Exception:return self.emit(503,'Registry unavailable. Ask administrator to check the host and refresh.')
             if u.path=='/revision':return self.emit(200,json.dumps({'revision':rev}),'application/json')
             if u.path=='/health':return self.emit(200,json.dumps({'status':'ok','role':'qa-and-management' if self.server.management else 'read-only-qa','registry':'available','revision':rev,'version':__import__('version').VERSION,'started':__import__('version').STARTED}),'application/json')
-            if u.path=='/':return self.emit(200,page(lib,rev,parse_qs(u.query,max_num_fields=12),bool(self.server.management)),'text/html; charset=utf-8')
+            if u.path in ('/','/search'):return self.emit(200,page(lib,rev,parse_qs(u.query,max_num_fields=12),bool(self.server.management),base=u.path),'text/html; charset=utf-8')
+            if u.path=='/api/search':
+                import workspace as ws
+                return self.emit(200,json.dumps(ws.search(lib,parse_qs(u.query,max_num_fields=12))),'application/json')
+            if u.path.startswith('/api/proof/'):
+                import workspace as ws
+                pid=u.path.removeprefix('/api/proof/')
+                if not ID_RE.fullmatch(pid):return self.emit(404,'Proof not found')
+                ps=[p for p in lib.records if p.id==pid.upper()]
+                if len(ps)!=1 or not approved(ps[0]):return self.emit(404,'Proof unavailable or pending review')
+                return self.emit(200,json.dumps(ws.details(ps[0])),'application/json')
             is_details=u.path.startswith('/proof/')
             pid=u.path.removeprefix('/proof/' if is_details else '/pdf/')
             if not ID_RE.fullmatch(pid):return self.emit(404,'Proof not found')
@@ -337,7 +354,10 @@ class Handler(BaseHTTPRequestHandler):
         m=self.server.management
         if not m:return self.emit(404,'Management is disabled on this host.')
         if self.headers.get('Host')!=self.management_origin().split('://',1)[1]:return self.emit(403,'Use the configured host address.')
-        token,session=m.session(self,touch=u.path!='/manage/status')
+        token,session=m.session(self,touch=u.path not in ('/manage/status','/manage/api/summary'))
+        if u.path=='/manage/api/summary':
+            if not session:return self.emit(401,'Sign in first.')
+            return self.emit(200,json.dumps(__import__('workspace').summary(m)),'application/json')
         if u.path=='/manage/status':
             if not session:return self.emit(401,'Sign in first.')
             with m.lock:return self.emit(200,json.dumps({'revision':m.queue_revision,'last':m.last_scan}),'application/json')
@@ -532,10 +552,13 @@ def main():
     server.label_specs=cfg.get('label_specs_shared',True) is not False
     # Set "proof_handoff": false to stop the builder sending proofs to <proof root>\_Proofs_On_Hold.
     server.proof_handoff=cfg.get('proof_handoff',True) is not False
+    # V2.25: "/" is the one-page workspace. Set "home_page": "classic" to keep the old QA search at "/".
+    server.home='classic' if cfg.get('home_page')=='classic' else 'workspace'
     if cert:
         context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2;context.load_cert_chain(cert,key);server.tls_context=context
     url=f'{"https" if cert else "http"}://{address}:{port}/'
-    print(f'Browser lookup: {url} | {len(lib.records)} master records | {mode}',flush=True)
+    print(f'Proof Library workspace: {url} | {len(lib.records)} master records | {mode}',flush=True)
+    print(f'Classic QA search: {url}search',flush=True)
     print(f'Label Spec Builder: {url}label-spec | shared specs '+(f'saved in {root / "_Label_Specs"}' if server.label_specs else 'turned off'),flush=True)
     print('Proofs sent from the builder: '+(f'held in {root / "_Proofs_On_Hold"} until approved' if server.proof_handoff else 'turned off'),flush=True)
     worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()

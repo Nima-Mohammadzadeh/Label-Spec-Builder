@@ -25,7 +25,7 @@ class WebHostTests(unittest.TestCase):
             root=Path(td)/'Proofs';root.mkdir();book=Path(td)/'book.xlsx';shutil.copy2(DEMO_BOOK,book)
             before=load_library(book);original=sha256(book);cache=RegistryCache(book,root);server=Server(('127.0.0.1',0),cache,[])
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();url='http://127.0.0.1:'+str(server.server_port)
-            def get(p='/'):
+            def get(p='/search'):
                 with urlopen(url+p,timeout=20) as r:return r.read()
             def rejected(p,code,method='GET'):
                 with self.assertRaises(HTTPError) as e:urlopen(Request(url+p,method=method),timeout=20)
@@ -44,6 +44,6 @@ class WebHostTests(unittest.TestCase):
                 self.assertGreater(json.loads(get('/revision'))['revision'],oldrev);self.assertIn(b'809 reviewed proofs',get());self.assertIn(b'000123456789',get('/?q=000123456789'))
                 self.assertFalse(p.exists());p=p.with_name(f'{c.customer} - {c.id} - {c.date}.pdf');self.assertEqual(get('/pdf/'+c.id),p.read_bytes());self.assertEqual(load_library(book).records[:-1],before.records)
                 p.write_bytes(b'%PDF- changed');rejected('/pdf/'+c.id,409)
-                book.unlink();rejected('/',503)
+                book.unlink();rejected('/search',503);rejected('/api/search',503)
             finally:server.shutdown();server.server_close();thread.join(3)
 if __name__=='__main__':unittest.main()

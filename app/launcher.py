@@ -77,6 +77,7 @@ class Launcher:
         self.host_summary=tk.StringVar(value='Browser hosting • configure for the encoding room')
         tk.Label(hostcard,textvariable=self.host_summary,font=('Segoe UI',10),bg='white',fg='#536875',wraplength=700,justify='left').pack(anchor='w',pady=(4,10))
         self.button(hostcard,'Start shared browser host','host',primary=True).pack(fill='x')
+        self.workspace_button=ttk.Button(hostcard,text='Open the one-page workspace in your browser (host must be running)',command=self.open_workspace);self.workspace_button.pack(fill='x',pady=(6,0));self.buttons.append(self.workspace_button)
         self.button(body,'Customer control center — renewals, missing items & approvals','control').pack(fill='x',pady=(0,8))
         self.button(body,'Proof builder — make a new customer proof with label snippet and encoding breakdown','proof').pack(fill='x',pady=(0,8))
         self.spec_button=ttk.Button(body,text='Label Spec Builder — lay out a new label and print its proof sheet',command=self.open_label_specs);self.spec_button.pack(fill='x',pady=(0,8));self.buttons.append(self.spec_button)
@@ -114,6 +115,15 @@ class Launcher:
             else:webbrowser.open(builder_uri())
             self.status.set('Label Spec Builder opened in your browser. On the shared host use /label-spec so specs are saved for the whole room.')
         except OSError as exc:messagebox.showerror('Label Spec Builder','Could not open the builder: '+str(exc),parent=self.root)
+    def open_workspace(self):
+        """V2.25: everything (find, build, holds, new PDFs, follow-ups, reports) is one page on the host."""
+        import webbrowser,json
+        try:
+            from registry_source import CONFIG
+            from lan_setup import browser_url
+            url=browser_url(json.loads(CONFIG.read_text(encoding='utf-8-sig')))
+        except Exception:url='http://127.0.0.1:8765/'
+        webbrowser.open(url);self.status.set('Opened '+url+' - start the shared browser host first if the page does not load.')
     def toggle_setup(self):
         if self.setup.winfo_manager():self.setup.pack_forget();self.setup_toggle.configure(text='Show settings')
         else:self.setup.pack(fill='x',after=self.setup_toggle.master);self.setup_toggle.configure(text='Hide settings')

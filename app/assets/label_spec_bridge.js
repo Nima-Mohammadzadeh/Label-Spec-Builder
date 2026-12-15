@@ -245,7 +245,7 @@
   }
   function addHomeLink() {
     const bar = document.querySelector("header .hbtns");
-    if (!bar || $("pl-home")) return;
+    if (!bar || $("pl-home") || window.top !== window.self) return;  // inside the V2.25 workspace the tabs do this
     const a = document.createElement("a");
     a.id = "pl-home"; a.className = "btn"; a.href = "/"; a.textContent = "Proof Library";
     a.title = "Back to Proof Search";
