@@ -83,6 +83,39 @@ class StorageTests(unittest.TestCase):
         self.assertTrue(ls.builder_uri().startswith('file://'))
 
 
+TEMPLATE_VALUES = {'Customer': 'AB&R', 'Part Description': '16 oz jar', 'UPC or Item Number': '087818100634',
+                   'Label Size': '2.126 x 1.339 in', 'PO': 'PO-77', 'Item Type': 'UPC', 'Approved By': 'J. Smith',
+                   'Approval Date': '12/10/2026', 'Proof ID': 'PF-not-allowed', 'Unknown': 'x'}
+
+
+class TemplateTests(unittest.TestCase):
+    def test_bridge_fields_exist_on_the_template(self):
+        from pypdf import PdfReader
+        names = set(PdfReader(str(ls.TEMPLATE)).get_fields())
+        self.assertFalse(set(ls.TEMPLATE_FIELDS) - names)
+
+    def test_filled_template_is_read_back_by_the_app(self):
+        import io
+        from pypdf import PdfReader
+        import proof_info
+        pdf, filled = ls.fill_template(TEMPLATE_VALUES)
+        self.assertNotIn('Proof ID', filled)  # the app assigns Proof IDs, never the builder
+        fields = {k: v.get('/V') for k, v in PdfReader(io.BytesIO(pdf)).get_fields().items()}
+        self.assertEqual(fields['Customer'], 'AB&R')
+        self.assertFalse(fields.get('Proof ID'))
+        values, source = proof_info.read('', fields)
+        self.assertEqual(source, 'form')
+        self.assertEqual((values['customer'], values['item'], values['size'], values['classification']),
+                         ('AB&R', '087818100634', '2.126 x 1.339 in', 'UPC'))
+        self.assertEqual(values['approval_date'], '2026-12-10')
+
+    def test_bad_item_type_is_left_blank(self):
+        _, filled = ls.fill_template({'Customer': 'A', 'Item Type': 'Maybe'})
+        self.assertEqual(filled, ['Customer'])
+        with self.assertRaises(ValueError):
+            ls.fill_template(['not', 'a', 'dict'])
+
+
 class HostTests(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
@@ -150,6 +183,18 @@ class HostTests(unittest.TestCase):
         self.assertEqual(self.call('/manage/x', 'PUT', spec())[0], 405)
         self.assertEqual(self.call('/label-spec/api/specs/x.json', 'POST', spec())[0], 405)
         self.assertFalse((self.root / ls.FOLDER_NAME / 'x.json').exists())
+
+    def test_filled_template_download(self):
+        body = json.dumps({'fields': TEMPLATE_VALUES}).encode()
+        self.assertTrue(json.loads(self.call('/label-spec/proof-template.json')[1])['available'])
+        status, pdf, headers = self.call('/label-spec/proof-template.pdf', 'POST', body)
+        self.assertEqual(status, 200)
+        self.assertTrue(pdf.startswith(b'%PDF-'))
+        self.assertIn('attachment', headers['Content-Disposition'])
+        self.assertEqual(self.call('/label-spec/proof-template.pdf', 'POST', body, origin='http://evil.example')[0], 403)
+        self.assertEqual(self.call('/label-spec/proof-template.pdf', 'POST', b'[1]')[0], 400)
+        self.assertEqual(self.call('/label-spec/proof-template.pdf', 'POST', body, ctype='text/plain')[0], 400)
+        self.assertFalse((self.root / ls.FOLDER_NAME).exists())  # filling never writes on the host
 
     def test_can_be_turned_off(self):
         self.server.label_specs = False

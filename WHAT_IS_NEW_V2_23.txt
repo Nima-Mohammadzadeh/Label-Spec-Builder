@@ -1,6 +1,6 @@
 PROOF LIBRARY V2.23 - LABEL SPEC BUILDER
 ========================================
-Includes everything in V2.22 (see WHAT_IS_NEW_V2_22.txt).
+Includes everything in V2.22.1 (see WHAT_IS_NEW_V2_22_1.txt).
 
 1. Label Spec Builder is built in
    Lay out a new RFID label (size L / Y / S / B / W or custom, what prints,

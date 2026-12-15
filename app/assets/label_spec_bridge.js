@@ -113,6 +113,35 @@
     bar.insertBefore(b, $("printproof"));
   }
 
+  /* On the host the template can be filled directly: one click gives a PDF ready to finish in Acrobat. */
+  async function downloadFilledTemplate() {
+    render();
+    const L = lastSpec;
+    const name = safeName(["proof", L.customer, L.reference, `${L.layout}-${L.revision}`].filter(Boolean).join("_")) + ".pdf";
+    try {
+      const r = await fetch("/label-spec/proof-template.pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: templateFields(L) }) });
+      if (!r.ok) throw new Error(await r.text());
+      const blob = await r.blob(), href = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 4000);
+      flash(`Saved ${name}. Open it in Acrobat to add photos, printer settings and the signature.`);
+    } catch (e) { flash("Couldn't fill the Proof Template on the host. Use Proof template data instead."); }
+  }
+  async function addFilledTemplateButton() {
+    try {
+      const r = await fetch("/label-spec/proof-template.json", { cache: "no-store" });
+      if (!r.ok || !(await r.json()).available) return;
+    } catch (e) { return; }
+    const bar = document.querySelector("#proofpanel .actions");
+    if (!bar || $("pl-pdf")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.id = "pl-pdf";
+    b.textContent = "Filled proof template (PDF)";
+    b.title = "Download the fillable Proof Template with this spec filled in";
+    b.addEventListener("click", downloadFilledTemplate);
+    bar.insertBefore(b, $("pl-xfdf") || $("printproof"));
+  }
+
   /* ---------- 3. shared specs on the Proof Library host ---------- */
   const notAllowed = msg => { try { return new DOMException(msg, "NotAllowedError"); } catch (e) { const x = new Error(msg); x.name = "NotAllowedError"; return x; } };
   const notFound = msg => { try { return new DOMException(msg, "NotFoundError"); } catch (e) { const x = new Error(msg); x.name = "NotFoundError"; return x; } };
@@ -192,6 +221,7 @@
   async function hostSetup() {
     if (!onHost) return;
     addHomeLink();
+    addFilledTemplateButton();
     try {
       const r = await fetch(API + "?probe=1", { cache: "no-store" });
       if (!r.ok) return;

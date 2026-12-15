@@ -214,6 +214,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path=='/label-spec':
             body,csp=ls.builder_page();return self.emit(200,body,'text/html; charset=utf-8',csp=csp)
         if u.path=='/label_spec_bridge.js':return self.emit(200,ls.BRIDGE.read_bytes(),'text/javascript; charset=utf-8')
+        if u.path=='/label-spec/proof-template.json':return self.emit(200,json.dumps({'available':ls.TEMPLATE.is_file(),'fields':list(ls.TEMPLATE_FIELDS)}),'application/json')
         if not self.server.label_specs:return self.emit(404,'Shared label specs are turned off on this host.')
         root=self.server.cache.root
         if u.path==self.SPEC_API:
@@ -248,6 +249,20 @@ class Handler(BaseHTTPRequestHandler):
         except FileNotFoundError:return self.emit(404,'Spec not found.')
         except ValueError as exc:return self.emit(400,str(exc))
         except OSError:return self.emit(503,'Could not write to the Label Specs folder.')
+    def proof_template_post(self):
+        """Fill the Proof Template from the builder. Read-only: nothing is saved on the host."""
+        import label_specs as ls
+        host=self.headers.get('Host','');origin=self.headers.get('Origin','')
+        if not host or origin not in ('http://'+host,'https://'+host):return self.emit(403,'Invalid request origin.')
+        if not ls.TEMPLATE.is_file():return self.emit(404,'Proof Template is not installed on this host.')
+        try:
+            length=int(self.headers.get('Content-Length','0'))
+            if self.headers.get_content_type()!='application/json' or not 0<length<=64*1024:return self.emit(400,'Send the template fields as JSON.')
+            data=json.loads(self.rfile.read(length).decode('utf-8'))
+            pdf,_=ls.fill_template(data.get('fields') if isinstance(data,dict) else None)
+        except (ValueError,UnicodeDecodeError) as exc:return self.emit(400,str(exc) or 'Invalid template fields.')
+        except Exception:return self.emit(500,'Could not fill the Proof Template.')
+        return self.emit(200,pdf,'application/pdf',headers={'Content-Disposition':'attachment; filename="Proof_Template_filled.pdf"'})
     def do_PUT(self):
         try:return self.label_spec_write('PUT')
         except (BrokenPipeError,ConnectionResetError,TimeoutError):return
@@ -307,6 +322,9 @@ class Handler(BaseHTTPRequestHandler):
         from hosted_management import MAX_BODY,login_page,queue_page,confirmation_page,shell,E
         import secrets,hmac
         m=self.server.management
+        if self.path=='/label-spec/proof-template.pdf':
+            try:return self.proof_template_post()
+            except (BrokenPipeError,ConnectionResetError,TimeoutError):return
         if not m or not self.path.startswith('/manage/'):return self.emit(405,'Read-only host. Use administrator desktop to publish.')
         if self.headers.get('Host')!=self.management_origin().split('://',1)[1] or self.headers.get('Origin')!=self.management_origin():return self.emit(403,'Invalid request origin.')
         try:

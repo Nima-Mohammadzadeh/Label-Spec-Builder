@@ -125,6 +125,39 @@ def delete_spec(root, name):
     return target
 
 
+TEMPLATE = Path(__file__).resolve().parent.parent / 'templates' / 'Proof_Template.pdf'
+# Fields the builder may fill; everything else on the template is left for the operator.
+TEMPLATE_FIELDS = ('Customer', 'Part Description', 'UPC or Item Number', 'Label Size', 'PO', 'Inlay', 'Barcode Type',
+                   'Encoding Scheme', 'Human Readable', 'Starting Serial', 'Item Type', 'Approved By', 'Approval Date')
+ITEM_TYPES = ('UPC', 'Non-UPC')
+
+
+def fill_template(values, template=None):
+    """Return the fillable Proof Template with the builder's values filled in (still editable in Acrobat)."""
+    import io
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject, TextStringObject
+    template = Path(template or TEMPLATE)
+    if not isinstance(values, dict):
+        raise ValueError('Send the template fields as an object.')
+    clean = {}
+    for k in TEMPLATE_FIELDS:
+        v = ' '.join(str(values.get(k) or '').split())[:200]
+        if k == 'Item Type' and v not in ITEM_TYPES:
+            v = ''
+        if v:
+            clean[k] = v
+    writer = PdfWriter(clone_from=PdfReader(str(template)))
+    names = set(writer.get_fields() or {})
+    clean = {k: v for k, v in clean.items() if k in names}
+    for page in writer.pages:
+        writer.update_page_form_field_values(page, clean, auto_regenerate=False)
+    writer.set_need_appearances_writer(True)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue(), sorted(clean)
+
+
 def prefill_link(p):
     """Builder link that starts a new spec from a proof record."""
     from urllib.parse import urlencode
