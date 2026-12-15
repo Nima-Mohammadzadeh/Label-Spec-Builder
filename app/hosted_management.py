@@ -137,6 +137,17 @@ class Management:
             with self.lock:self.candidates.pop(token,None);self.queue_revision+=1
             self.wake.set();return backup,notes
         finally:self.work.release()
+    def release(self,pid,**kwargs):
+        """V2.24: publish a proof that was on hold, once the customer approved it."""
+        import proof_handoff
+        if not self.work.acquire(blocking=False):raise ValueError('Scan or registration in progress. Retry shortly.')
+        try:
+            if self.stop.is_set():raise ValueError('Host is stopping; no publication started.')
+            notes=[];job=proof_handoff.release(self.cache.book,self.cache.root,pid,on_warning=notes.append,**kwargs)
+            self.cache.invalidate()
+            with self.lock:self.queue_revision+=1
+            self.wake.set();return job,notes
+        finally:self.work.release()
 
 from web_ui import E,document
 
@@ -164,7 +175,41 @@ def queue_page(m,session,msg='',query='',page=1):
     pager=f'<div class="pager"><span>{len(filtered):,} matching pending proofs · Page {page} of {pages}</span><nav>'+''.join(f'<a class="btn secondary" href="/manage?{E(urlencode(dict(q=query,page=n)))}">{label}</a>' for n,label in ((page-1,'Previous'),(page+1,'Next')) if 1<=n<=pages)+'</nav></div>'
     recovery_panel='<div class="card"><h3>Current customer proof coverage</h3><p class="muted">Register new customers and items. Request new customer-approved artwork when a proof reaches two years, including reorders. Removed duplicates and superseded artwork remain excluded.</p><p><a class="btn" href="/manage/customer-control">Customer control center</a> <a href="/manage/coverage.csv">Export current registry action list</a></p><p class="help">Compare an active customer/item CSV using the host launcher to find missing proofs.</p></div>' 
     stat=lambda title,n:f'<div class="stat"><span class="muted">{title}</span><strong>{n:,}</strong></div>'
-    return shell(f'<section class="intro"><div><div class="eyebrow">Administrator workspace</div><h2>New proofs</h2><p class="muted">Review and approve new documents before QA can use them.</p></div>{form("/manage/logout",csrf,"<button class=secondary>Sign out</button>")}</section><div class="stats">{stat("Awaiting review",len(rows))}{stat("Files requiring attention",len(issues))}{stat("Known files",known)}</div>{age_panel}{recovery_panel}<div class="card"><div class="toolbar"><div><strong>{"Check unavailable" if err else "Automatic monitoring"}</strong><span class="muted">Every {m.interval} seconds · Last check: <span id="last-check">{E(last)}</span></span></div><div><a class="btn secondary" href="/manage">Refresh queue</a>{form("/manage/scan",csrf,"<button>Check for new files</button>")}</div></div><p class="help">{total:,} files checked. Queue updates only when contents change. Review forms never refresh automatically.</p></div><div id="queue-notice" class="banner" role="status" hidden></div>'+ (f'<p class="banner" role="status">{E(msg or err)}</p>' if msg or err else '')+querybar+f'<div class="results"><table><thead><tr><th>Customer</th><th>PDF</th><th class="proof-id">Proof ID</th><th class="action">Action</th></tr></thead><tbody>{"".join(out) or empty}</tbody></table></div>' +pager+(f'<details class="card"><summary>{len(issues)} files requiring separate attention</summary><ul>{blocked}</ul></details>' if issues else ''),queue=True,revision=revision)
+    return shell(f'<section class="intro"><div><div class="eyebrow">Administrator workspace</div><h2>New proofs</h2><p class="muted">Review and approve new documents before QA can use them.</p></div>{form("/manage/logout",csrf,"<button class=secondary>Sign out</button>")}</section>{holding_link(m)}<div class="stats">{stat("Awaiting review",len(rows))}{stat("Files requiring attention",len(issues))}{stat("Known files",known)}</div>{age_panel}{recovery_panel}<div class="card"><div class="toolbar"><div><strong>{"Check unavailable" if err else "Automatic monitoring"}</strong><span class="muted">Every {m.interval} seconds · Last check: <span id="last-check">{E(last)}</span></span></div><div><a class="btn secondary" href="/manage">Refresh queue</a>{form("/manage/scan",csrf,"<button>Check for new files</button>")}</div></div><p class="help">{total:,} files checked. Queue updates only when contents change. Review forms never refresh automatically.</p></div><div id="queue-notice" class="banner" role="status" hidden></div>'+ (f'<p class="banner" role="status">{E(msg or err)}</p>' if msg or err else '')+querybar+f'<div class="results"><table><thead><tr><th>Customer</th><th>PDF</th><th class="proof-id">Proof ID</th><th class="action">Action</th></tr></thead><tbody>{"".join(out) or empty}</tbody></table></div>' +pager+(f'<details class="card"><summary>{len(issues)} files requiring separate attention</summary><ul>{blocked}</ul></details>' if issues else ''),queue=True,revision=revision)
+
+def holding_link(m):
+    try:
+        import proof_handoff;n=proof_handoff.counts(m.cache.root)[proof_handoff.HOLDING]
+    except OSError:return ''
+    return f'<p class="banner"><strong>{n} proof{"s" if n!=1 else ""} on hold</strong> waiting for customer approval. <a href="/manage/holding">Review proofs on hold</a></p>' if n else '<p class="help"><a href="/manage/holding">Proofs on hold</a> (none waiting)</p>'
+
+def holding_page(m,session,msg='',error='',selected=''):
+    """V2.24: proofs sent from the Label Spec Builder that wait for customer approval."""
+    import proof_handoff as ph
+    from datetime import date
+    csrf=session['csrf']
+    try:jobs=ph.list_jobs(m.cache.root)
+    except OSError:jobs=[];error=error or 'The proofs on hold folder is unavailable.'
+    held=[j for j in jobs if j.get('status')==ph.HOLDING];done=[j for j in jobs if j.get('status')!=ph.HOLDING][:25]
+    cards=[]
+    for j in held:
+        pid=j['id'];rep=j.get('replaces') or ''
+        miss=j.get('missing') or []
+        spec=f' <a class="btn secondary" href="/label-spec#{E(urlencode_({"pl":"1","open":j["spec_name"]}))}" target="_blank" rel="noopener">Open spec in builder</a>' if j.get('spec_name') else ''
+        facts=''.join(f'<dt>{k}</dt><dd>{E(v)}</dd>' for k,v in [('Proof ID',pid),('Customer',j.get('customer','')),('UPC / Item',j.get('item','')),('Type',j.get('type','')),('Label size',j.get('size','')),('Description',j.get('description','') or '-'),
+            ('Replaces',rep or 'Nothing (new item)'),('Sent',f"{j.get('updated_at','')} (version {j.get('version',1)})"),('Missing on the proof',', '.join(miss) or 'Nothing')])
+        approve=form('/manage/holding/release',csrf,f'<input type="hidden" name="id" value="{E(pid)}"><div class="formgrid"><div><label for="d-{E(pid)}">Customer approval date</label><input id="d-{E(pid)}" name="approval_date" type="date" max="{date.today().isoformat()}" value="{E(j.get("approval_date",""))}" required></div><div><label for="b-{E(pid)}">Approved by (optional)</label><input id="b-{E(pid)}" name="approved_by" maxlength="120" value="{E(j.get("approved_by",""))}"></div><div class="wide"><label for="r-{E(pid)}">Approval evidence reference</label><input id="r-{E(pid)}" name="approval_reference" maxlength="350" required value="{E(j.get("approval_reference",""))}" placeholder="Email subject / ticket / signed proof"></div></div><p class="banner"><label><input type="checkbox" name="confirmed" value="yes" required> The customer approved this exact proof ({E(pid)}). Publish it{" and replace "+E(rep)+" (the old PDF is archived)" if rep else " as a new item"}.</label></p><button>Approve and publish</button>')
+        cancel=form('/manage/holding/cancel',csrf,f'<input type="hidden" name="id" value="{E(pid)}"><label for="c-{E(pid)}">Reason (optional)</label><input id="c-{E(pid)}" name="reason" maxlength="300" placeholder="e.g. customer asked for a different layout"><p><button class="secondary">Take off hold</button></p>')
+        cards.append(f'<section class="card" id="{E(pid)}"><div class="toolbar"><div><strong>{E(j.get("customer",""))} · {E(j.get("item",""))}</strong></div><div><a class="btn secondary" href="/manage/holding/pdf?id={quote(pid)}" target="_blank" rel="noopener">Open proof PDF</a>{spec}</div></div><div class="review-grid"><dl class="meta">{facts}</dl><div>{approve}<details><summary>Take this proof off hold</summary>{cancel}</details></div></div></section>')
+    rows=''.join(f'<tr><td><strong>{E(j.get("customer",""))}</strong><small>{E(j.get("item",""))}</small></td><td>{E(j["id"])}</td><td>{E(ph.STATUS_TEXT.get(j.get("status"),j.get("status")))}</td><td>{E((j.get("published") or {}).get("replaced") or "")}</td><td>{E(j.get("updated_at",""))}</td></tr>' for j in done)
+    notice=(f'<p class="banner" role="status">{E(msg)}</p>' if msg else '')+(f'<p class="banner" role="alert">{E(error)}</p>' if error else '')
+    empty='<div class="card"><p class="empty"><strong>No proofs on hold.</strong><span class="muted">Proofs sent from the Label Spec Builder wait here until the customer approves them.</span></p></div>'
+    history=f'<details class="card"><summary>Recently published or cancelled ({len(done)})</summary><div class="results"><table><thead><tr><th>Customer / item</th><th>Proof ID</th><th>Status</th><th>Replaced</th><th>Updated</th></tr></thead><tbody>{rows}</tbody></table></div></details>' if done else ''
+    return shell(f'<p class="steps"><a href="/manage">← Back to new proofs</a></p><section class="intro"><div><div class="eyebrow">Administrator workspace</div><h2>Proofs on hold</h2><p class="muted">Made in the Label Spec Builder and waiting for customer approval. QA cannot see them until you approve and publish. Publishing replaces the proof named in Replaces Proof ID and archives its PDF.</p></div></section>{notice}{"".join(cards) or empty}{history}')
+
+def urlencode_(d):
+    from urllib.parse import urlencode
+    return urlencode(d)
 
 def review_page(m,session,token,values=None,error=''):
     c=m.candidate(token);values=values or {}

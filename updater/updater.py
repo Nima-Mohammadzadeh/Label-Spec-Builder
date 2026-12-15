@@ -1,4 +1,4 @@
-"""Proof Library offline, version-checked, in-place updater (V2.22.1 edition).
+"""Proof Library offline, version-checked, in-place updater (V2.24.0 edition).
 
 Uses only Python standard library (3.10+). Fails closed on unexpected app files.
 Only software files explicitly in a signed-off SHA256 manifest are modified.
@@ -44,7 +44,9 @@ def safe_relative(s: str) -> Path:
         raise UpdateError('Unapproved or unsafe update path: '+repr(s))
     if pos.parts[0]=='app':
         if len(pos.parts)<2 or (pos.suffix.lower() not in ('.py','.txt','.png','.ico','.vbs','.bat')
-             and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))):
+             and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))
+             # V2.23: the bundled Label Spec Builder page and its integration script
+             and not (len(pos.parts)==3 and pos.parts[1]=='assets' and pos.suffix.lower() in ('.html','.js'))):
             raise UpdateError('The updater will not modify app data: '+s)
     elif pos.parts[0]=='docs':
         if len(pos.parts)!=2 or pos.suffix.lower()!='.md':raise UpdateError('Only documentation may be added under docs: '+s)
