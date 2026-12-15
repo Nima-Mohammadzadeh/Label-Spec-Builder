@@ -34,6 +34,8 @@ app/
   *.py                          application modules (below)
   test_*.py                     unittest suites
   *_gui_test.py, *_smoke_test.py  desktop GUI checks, run as scripts
+updater/                        in-place updater source (bat scripts, updater.py, baseline manifest)
+tools/                          build_updater.py and test_updater.py for packaging and testing the updater
 ```
 
 ## Modules
@@ -142,6 +144,14 @@ All tests use temporary folders and the bundled workbook. None touch `Z:\` or a 
    and these docs where behaviour changed.
 4. Run all tests and GUI checks.
 5. Build the full ZIP from the repository layout as-is (the repo mirrors the ZIP), and the in-place updater
-   package for existing installs. The updater must keep `Host_Configuration.json`, the live workbook,
-   `_Customer_Control.json`, and the proof folders, and support rollback.
+   for existing installs:
+
+   ```sh
+   python tools/build_updater.py --baseline <extracted V2.20 full release> --out <dir>
+   python tools/test_updater.py <built updater> <extracted V2.20 full release>
+   ```
+
+   The updater detects the installed version from `app/version.py` (V2.22 and later) or the launcher title
+   (V2.17 to V2.20). It must keep `Host_Configuration.json`, the live workbook, `_Customer_Control.json`, and
+   the proof folders untouched, back up replaced files to `Update_Backups`, and support rollback.
 6. Test on the real Windows host and a second encoding-room PC before rolling out.

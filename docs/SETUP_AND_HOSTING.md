@@ -152,17 +152,38 @@ where possible; they validate every value.
 
 ## Upgrading
 
-Existing installs are upgraded **in place** with the release's updater package, which is shipped separately
-from this repository:
+Existing installs are upgraded **in place** with the release's updater package. For V2.22 that is
+`Proof_Library_V2_22_In_Place_Updater.zip`. It upgrades an unmodified **V2.17, V2.18, V2.19 or V2.20** install
+straight to V2.22.0.
 
-1. Close Proof Library, any host, and Excel.
-2. Back up the live workbook, its `_Customer_Control.json`, and the proof share using your normal IT backup.
-3. Run the updater's compatibility check, then the updater. It keeps `Host_Configuration.json`, the
-   registry, the customer-control file and all proofs, and can roll back.
-4. Check the launcher title shows the new version, then run **Verification & support > Full release checks**
-   and **Live registry check**. Each start is also logged to `%LOCALAPPDATA%\Proof_Library\Version_History.csv`.
+1. Close Proof Library, the New proofs monitor, the shared host, and Excel.
+2. Back up the app folder, the live workbook, and its `_Customer_Control.json` using your normal IT backup.
+3. Extract the zip to a **separate folder**, not on top of the install. You get `Proof_Library_V2_22_Updater\`
+   with `READ_ME_FIRST.txt`, `Check_Update_Compatibility.bat`, `Run_Proof_Library_Updater.bat`,
+   `Rollback_Last_Update.bat`, and the updater files.
+4. Run **`Check_Update_Compatibility.bat`** and pick the existing install folder. This is a dry run: it detects
+   the installed version, lists every file it would change, and changes nothing.
+5. Run **`Run_Proof_Library_Updater.bat`**, pick the same folder, and type `UPDATE`.
+6. Start Proof Library normally. The launcher title and header should show **V2.22.0**, and
+   `http://<host>:8765/health` should return `"version":"2.22.0"`.
+7. Run **Verification & support > Full release checks** and **Live registry check**, then check from the host
+   and a second PC.
 
-Without an updater (a new PC or a full install): install into a new folder as above, copy the old
+The updater only replaces software files. It never touches proof PDFs, the Excel registry,
+`_Customer_Control.json`, or `Host_Configuration.json`, and it keeps a backup of every replaced file in
+`<install>\Update_Backups\`.
+
+**To roll back**, run `Rollback_Last_Update.bat` and type `ROLLBACK`. It restores the previous software files
+only; your data is unaffected either way.
+
+After upgrading to V2.21 or later, the monitor starts moving duplicate PDF copies to `<proof root>\_Cleanup\`.
+Turn that off or undo it from **Options** in the New proofs monitor (see
+[DAILY_WORKFLOW.md](DAILY_WORKFLOW.md#duplicate-copies-and-the-_cleanup-folder)).
+
+Each start is logged to `%LOCALAPPDATA%\Proof_Library\Version_History.csv`, so you can confirm which version
+each PC ran and when.
+
+**Without the updater** (a new PC or a full install): install into a new folder as above, copy the old
 `Host_Configuration.json` across, and point at the same live registry. No release so far has needed a
 data migration; the release notes for each version say if one does.
 
