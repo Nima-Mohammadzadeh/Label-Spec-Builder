@@ -123,10 +123,6 @@ Desktop GUI checks are separate scripts, each run on its own from `app` with the
 example `python integrated_gui_test.py` and `python integrated_gui_test.py --qa-only`. The full list is the
 `'tests'` entry in `TASKS` in `launcher.py`, which is also what **Full release checks** runs.
 
-> Note: the launcher's **Full release checks** list has not been updated for the newest suites
-> (`test_fixture_approval`, `test_v220_workflow`, `test_v221_cleanup`, `test_v222_proof_info`, `test_version`).
-> Run the command above to cover everything.
-
 All tests use temporary folders and the bundled workbook. None touch `Z:\` or a live registry.
 
 ## Making a change
@@ -141,7 +137,7 @@ All tests use temporary folders and the bundled workbook. None touch `Z:\` or a 
 ## Cutting a release
 
 1. Bump `VERSION`, `RELEASE_DATE`, and `RELEASE_NAME` in `app/version.py`. Nothing else holds the version.
-2. Add the new suites to the `'tests'` list in `launcher.py` so **Full release checks** runs them.
+2. Add any new `test_*.py` suite to the `'tests'` list in `launcher.py` so **Full release checks** runs it.
 3. Write `WHAT_IS_NEW_V<x>.txt` (what changed, files changed, verification done) and update `README.md`
    and these docs where behaviour changed.
 4. Run all tests and GUI checks.
