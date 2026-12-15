@@ -517,7 +517,7 @@ body.sheetmode .wrap{max-width:1200px}
         <div class="toolbar" id="toolbar" role="toolbar" aria-label="Add to label"></div>
         <div class="armhint" id="armhint" hidden></div>
         <div class="stage" id="stage"></div>
-                <input type="hidden" id="offs" value="">
+                <input type="hidden" id="offs" value=""><input type="hidden" id="sty" value="">
       </div>
 
       <div class="panel" id="printpanel">
@@ -3349,7 +3349,7 @@ function render(){
   if(Object.keys(off).length)issues.push(["ok","Some items were moved or resized by hand on this label."]);
   $("resetpos").hidden=!Object.keys(off).length;
   const f={off,desc:desc||"Item description",item:item||"Item number",upc:code.ok?code.shown:"000000000000",epc:$("epcmark").value,code:bspec?codeDrawer(bspec,notes):null};
-  const inner=makeArt(st.size,show,W,H,f,notes)+extraArt(getXtra(),off,W,H,{code,item:item||"Item number",itemReal:!!item,first,firstSerial,fam});
+  const inner=(typeof applySty==="function"?applySty:x=>x)(makeArt(st.size,show,W,H,f,notes)+extraArt(getXtra(),off,W,H,{code,item:item||"Item number",itemReal:!!item,first,firstSerial,fam}));
   if(!notes.L&&notes.shrink<1){issues.push([notes.shrink<0.7?"warn":"ok",`Long text is reduced to ${Math.round(notes.shrink*100)}% of the standard size${notes.shrink<0.7?", which may be hard to read. Shorten it or choose a larger label.":"."}`])}
   if(notes.L){const n=notes.L;
     if(n.over||n.minPt<3)issues.push(["warn",`Text had to drop to ${n.minPt.toFixed(1)} pt to fit. Shorten the description or use a larger label.`]);
@@ -3755,7 +3755,7 @@ $("sheetview").addEventListener("click",e=>{
 
 /* ---------- saved jobs (this computer) + job files (any computer) ---------- */
 const STORE_KEY="lsb.jobs.v1",DRAFT_KEY="lsb.draft.v1",APP_NAME="Label Spec Builder";
-const FIELDS=["customer","ref","qty","desc","item","upc","bctype","bcsrc","bctext","scheme","filter","gcp","plen","ssccext","assettype","hexprefix","epcbits","serfmt","sertext","serial","notes","inlay","epcmark","apname","apdate","offs","xtra","cw","ch"];
+const FIELDS=["customer","ref","qty","desc","item","upc","bctype","bcsrc","bctext","scheme","filter","gcp","plen","ssccext","assettype","hexprefix","epcbits","serfmt","sertext","serial","notes","inlay","epcmark","apname","apdate","offs","xtra","cw","ch","sty"];
 const CHECKS=["sd","sn","su","sb","nsDesc","nsItem","nsUpc","nsPlen","nsPfx"];
 const LS=(()=>{try{const t="__lsb_test";localStorage.setItem(t,"1");localStorage.removeItem(t);return localStorage}catch(e){return null}})();
 let JOBS=(()=>{if(!LS)return[];try{const a=JSON.parse(LS.getItem(STORE_KEY)||"[]");return Array.isArray(a)?a.filter(j=>j&&j.id&&j.state):[]}catch(e){return[]}})();
@@ -3766,7 +3766,7 @@ function getState(){const f={},c={};FIELDS.forEach(k=>f[k]=$(k).value);CHECKS.fo
 function setState(s){
   if(!s||typeof s!=="object"||!s.fields)throw new Error("Not a job");
   if(SIZES.some(x=>x.k===s.size))st.size=s.size;
-  applySizeDefaults();$("offs").value="";
+  applySizeDefaults();$("offs").value="";$("sty").value="";
   FIELDS.forEach(k=>{if(k in s.fields)$(k).value=String(s.fields[k]??"");if(k==="bctype")syncBcSrc();if(k==="scheme")syncFilter()});
   CHECKS.forEach(k=>{if(s.checks&&k in s.checks)$(k).checked=!!s.checks[k]});
 }
@@ -3981,5 +3981,117 @@ window.__test={upcModules,sgtin96,sgtinBase,upcCheck,prefixCheck,epcPlan,parseCo
 </script>
 <!-- Proof Library integration: prefill from a proof, proof template data, host shared folder -->
 <script src="label_spec_bridge.js"></script>
+<style>
+/* V2.26 item editor: click any item on the label to change it */
+.ied{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px}
+.ied h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ied h3 b{color:var(--ink);text-transform:none;letter-spacing:0;font-size:14px}
+.ied .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.ied .f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ied .f>span{font-size:12px;color:var(--mute)}
+.ied input[type=number]{width:78px}
+.ied input[type=text].itxt{width:260px;max-width:100%}
+.ied select{width:auto;min-width:150px}
+.ied .seg button{min-width:34px;text-align:center;padding:5px 9px}
+.ied .seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ied .nudge{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(2,26px);gap:2px}
+.ied .nudge button{padding:0;min-width:0;font-size:13px;border:1px solid var(--line);background:var(--bg);border-radius:5px;cursor:pointer}
+.ied .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ied .acts button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 10px;cursor:pointer}
+.ied .acts button.del{color:var(--bad);border-color:#e7b7b9}
+.ied .none{font-size:13px;color:var(--mute);margin:0}
+#stage g.edit .hit{fill-opacity:.08;stroke-opacity:1;stroke-dasharray:none;stroke:#c9343a}
+</style>
+<script>
+/* V2.26 item editor. Click an item on the label, then change its text, font, size and position here.
+   Styles are saved with the spec in the hidden "sty" field; sizes and positions use the same
+   offsets as dragging, so everything also shows on the proof and the spec sheet. */
+(function(){
+  if(!document.getElementById("stage"))return;
+  var FONTS=[["","Standard (Helvetica / Arial)"],["Arial Narrow, Arial, sans-serif","Arial Narrow"],["Arial Black, Arial, sans-serif","Arial Black"],["Verdana, sans-serif","Verdana"],["Tahoma, sans-serif","Tahoma"],["Times New Roman, Times, serif","Times New Roman"],["Georgia, serif","Georgia"],["Courier New, Courier, monospace","Courier New"],["Consolas, monospace","Consolas"]];
+  var NAMES={desc:"Description",item:"Item number",upc:"UPC number",bc:"Barcode",epc:"EPC mark"};
+  var INPUT={desc:"desc",item:"item",upc:"upc"};
+  var EDIT=null,box=document.createElement("div");box.className="ied";box.id="itemedit";
+  document.getElementById("stage").insertAdjacentElement("afterend",box);
+  function getSty(){try{var o=JSON.parse(document.getElementById("sty").value||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
+  function setSty(o){Object.keys(o).forEach(function(k){var s=o[k];Object.keys(s).forEach(function(p){if(!s[p])delete s[p]});if(!Object.keys(s).length)delete o[k]});
+    document.getElementById("sty").value=Object.keys(o).length?JSON.stringify(o):"";render()}
+  function attr(v){return String(v).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  /* called by render(): bold, italic, underline and font family go on the item's group, so its text inherits them */
+  window.applySty=function(svg){var o=getSty();Object.keys(o).forEach(function(k){if(!/^[a-z]+\d*$/.test(k))return;var s=o[k],a="";
+      if(s.b)a+=' font-weight="700"';if(s.i)a+=' font-style="italic"';if(s.u)a+=' text-decoration="underline"';if(s.f)a+=' font-family="'+attr(s.f)+'"';
+      if(a)svg=svg.split('<g data-obj="'+k+'"').join('<g data-obj="'+k+'"'+a)});return svg};
+  function svgEl(){return document.querySelector("#stage svg")}
+  function gOf(k){var s=svgEl();return s&&s.querySelector('g[data-obj="'+k+'"]')}
+  function isText(k){var g=gOf(k);return !!(g&&g.querySelector(":scope>text"))}
+  function xItem(k){return /^x\d+$/.test(k)?getXtra().find(function(x){return x.id===k}):null}
+  function nameOf(k){var x=xItem(k);return x?((XNAME[x.k]||"Item")+" (added)"):(NAMES[k]||k)}
+  function saveOffs(off){document.getElementById("offs").value=Object.keys(off).length?JSON.stringify(off):"";render()}
+  function curScale(k){var o=getOffs()[k];return (o&&o[2])||1}
+  function setScale(k,sc){var g=gOf(k);if(!g)return;var hit=g.querySelector(".hit");if(!hit)return;
+    var off=getOffs(),o=off[k],b=geo(hit,o&&o.length>2?o:null),dx=o?o[0]:0,dy=o?o[1]:0;
+    sc=Math.round(Math.min(4,Math.max(0.2,sc))*1000)/1000;
+    if(Math.abs(sc-1)<0.001){if(dx||dy)off[k]=[dx,dy];else delete off[k]}else off[k]=[dx,dy,sc,Math.round(b.ox*100)/100,Math.round(b.oy*100)/100];
+    saveOffs(off)}
+  function boxOf(k){var g=gOf(k);return g?objBox(g,getOffs()):null}
+  function labelWH(){var s=svgEl();return s?[s.viewBox.baseVal.width,s.viewBox.baseVal.height]:[0,0]}
+  function moveBy(k,dx,dy){var off=getOffs(),o=(off[k]||[0,0]).slice();o[0]=Math.round(((o[0]||0)+dx)*100)/100;o[1]=Math.round(((o[1]||0)+dy)*100)/100;
+    if(o.length<3&&!o[0]&&!o[1])delete off[k];else off[k]=o;saveOffs(off)}
+  function moveTo(k,x,y){var b=boxOf(k);if(!b)return;moveBy(k,x===null?0:x-b.x,y===null?0:y-b.y)}
+  function pick(k){EDIT=k;mark();draw()}
+  function mark(){var s=svgEl();if(!s)return;s.querySelectorAll("g[data-obj]").forEach(function(g){g.classList.toggle("edit",g.dataset.obj===EDIT)})}
+  function fmt(n,d){return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString()}
+  function draw(){
+    if(EDIT&&!gOf(EDIT))EDIT=null;
+    if(!EDIT){box.innerHTML='<h3>Edit an item</h3><p class="none">Click any item on the label (text, barcode, EPC mark or image) to change its text, font, size, style and position here.</p>';return}
+    var k=EDIT,b=boxOf(k),wh=labelWH(),txt=isText(k),s=getSty()[k]||{},x=xItem(k),h='';
+    h+='<h3><span>Edit item &middot; <b>'+attr(nameOf(k))+'</b></span><button type="button" data-a="close" class="btn" title="Done">Done</button></h3><div class="row">';
+    if(INPUT[k]||(x&&(x.k==="desc"||x.k==="item"||x.k==="upc"||x.k==="bc")))h+='<label class="f"><span>Text</span><input type="text" class="itxt" data-a="text" value="'+attr(INPUT[k]?document.getElementById(INPUT[k]).value:(x.t||""))+'"></label>';
+    if(txt){var pt=basePt(k)*curScale(k)/PT;
+      h+='<label class="f"><span>Font size (pt)</span><input type="number" data-a="pt" min="2" max="60" step="0.5" value="'+fmt(pt,1)+'"></label>';
+      h+='<label class="f"><span>Font</span><select data-a="font">'+FONTS.map(function(f){return '<option value="'+attr(f[0])+'"'+((s.f||"")===f[0]?" selected":"")+'>'+f[1]+'</option>'}).join("")+'</select></label>';
+      h+='<div class="f"><span>Style</span><div class="seg"><button type="button" data-a="b" aria-pressed="'+!!s.b+'" title="Bold"><b>B</b></button><button type="button" data-a="i" aria-pressed="'+!!s.i+'" title="Italic"><i>I</i></button><button type="button" data-a="u" aria-pressed="'+!!s.u+'" title="Underline"><u>U</u></button></div></div>'}
+    h+='<label class="f"><span>Size (%)</span><input type="number" data-a="scale" min="20" max="400" step="5" value="'+fmt(curScale(k)*100,0)+'"></label>';
+    if(b){h+='<label class="f"><span>From left (in)</span><input type="number" data-a="x" step="0.01" value="'+fmt(b.x/100,2)+'"></label>';
+      h+='<label class="f"><span>From top (in)</span><input type="number" data-a="y" step="0.01" value="'+fmt(b.y/100,2)+'"></label>';
+      h+='<div class="f"><span>Nudge</span><div class="nudge"><span></span><button type="button" data-a="up" title="Up 0.01 in">&uarr;</button><span></span><button type="button" data-a="left" title="Left 0.01 in">&larr;</button><button type="button" data-a="down" title="Down 0.01 in">&darr;</button><button type="button" data-a="right" title="Right 0.01 in">&rarr;</button></div></div>'}
+    h+='</div><div class="acts"><button type="button" data-a="cx">Center left to right</button><button type="button" data-a="cy">Center top to bottom</button><button type="button" data-a="l">Left edge</button><button type="button" data-a="r">Right edge</button><button type="button" data-a="t">Top edge</button><button type="button" data-a="bt">Bottom edge</button><button type="button" data-a="reset">Put back</button><button type="button" data-a="del" class="del">Remove from label</button></div>';
+    if(b)h+='<p class="hint">Item is '+fmt(b.w/100,2)+' &times; '+fmt(b.h/100,2)+' in on a '+fmt(wh[0]/100,2)+' &times; '+fmt(wh[1]/100,2)+' in label. Tip: hold Shift while dragging to turn off snapping.</p>';
+    var active=document.activeElement&&box.contains(document.activeElement)?document.activeElement.dataset.a:null,caret=active&&document.activeElement.selectionStart;
+    box.innerHTML=h;
+    if(active){var e=box.querySelector('[data-a="'+active+'"]');if(e){e.focus();try{if(caret!=null)e.setSelectionRange(caret,caret)}catch(_){}}}
+  }
+  var M=0.05; /* edge margin, in drawing units of 1/100 in: 5 = 0.05 in */
+  box.addEventListener("click",function(e){var t=e.target.closest("button[data-a]");if(!t||!EDIT)return;var a=t.dataset.a,k=EDIT,b=boxOf(k),wh=labelWH(),s=getSty();
+    if(a==="close"){EDIT=null;mark();draw();return}
+    if(a==="b"||a==="i"||a==="u"){s[k]=s[k]||{};s[k][a]=!s[k][a];setSty(s);return}
+    if(a==="up")return moveBy(k,0,-1);if(a==="down")return moveBy(k,0,1);if(a==="left")return moveBy(k,-1,0);if(a==="right")return moveBy(k,1,0);
+    if(!b)return;
+    if(a==="cx")return moveTo(k,(wh[0]-b.w)/2,null);if(a==="cy")return moveTo(k,null,(wh[1]-b.h)/2);
+    if(a==="l")return moveTo(k,M*100,null);if(a==="r")return moveTo(k,wh[0]-b.w-M*100,null);
+    if(a==="t")return moveTo(k,null,M*100);if(a==="bt")return moveTo(k,null,wh[1]-b.h-M*100);
+    if(a==="reset"){var off=getOffs();delete off[k];delete s[k];document.getElementById("sty").value=Object.keys(s).length?JSON.stringify(s):"";saveOffs(off);return}
+    if(a==="del"){delete s[k];document.getElementById("sty").value=Object.keys(s).length?JSON.stringify(s):"";EDIT=null;removeEl(k);return}});
+  box.addEventListener("input",function(e){var t=e.target,a=t.dataset&&t.dataset.a,k=EDIT;if(!a||!k)return;var v=parseFloat(t.value),s=getSty();
+    if(a==="text"){if(INPUT[k]){var inp=document.getElementById(INPUT[k]);inp.value=t.value;inp.dispatchEvent(new Event("input",{bubbles:true}))}
+      else{var xs=getXtra(),x=xs.find(function(y){return y.id===k});if(x){x.t=t.value;setXtra(xs);document.getElementById("xlist").dataset.sig="";render()}}return}
+    if(a==="pt"){if(v>=2&&v<=60)setPt(k,v);return}
+    if(a==="scale"){if(v>=20&&v<=400)setScale(k,v/100);return}
+});
+  box.addEventListener("change",function(e){var t=e.target,v=parseFloat(t.value);if(!EDIT)return;
+    if(t.dataset.a==="x"&&!isNaN(v))return moveTo(EDIT,v*100,null);
+    if(t.dataset.a==="y"&&!isNaN(v))return moveTo(EDIT,null,v*100);
+    if(t.dataset.a!=="font")return;var s=getSty();s[EDIT]=s[EDIT]||{};s[EDIT].f=t.value;setSty(s)});
+  /* choosing: a click on an item (not its corner buttons) picks it; a click on empty label space keeps the panel */
+  document.getElementById("stage").addEventListener("pointerdown",function(e){var g=e.target.closest("g[data-obj]");if(!g||e.target.closest(".rb,.tr"))return;if(EDIT!==g.dataset.obj)pick(g.dataset.obj)},true);
+  /* arrow keys nudge the chosen item while the pointer is not in a text box */
+  document.addEventListener("keydown",function(e){if(!EDIT||!/^Arrow/.test(e.key)||e.target.closest("input,select,textarea"))return;if(!gOf(EDIT))return;e.preventDefault();var n=e.shiftKey?10:1;
+    moveBy(EDIT,e.key==="ArrowLeft"?-n:e.key==="ArrowRight"?n:0,e.key==="ArrowUp"?-n:e.key==="ArrowDown"?n:0)});
+  /* stay in step with every redraw of the label (dragging, resizing, typing in the form) */
+  var pend=0;new MutationObserver(function(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;mark();draw()})}).observe(document.getElementById("stage"),{childList:true});
+  draw();
+  if(typeof render==="function")render();
+})();
+</script>
 </body>
 </html>
