@@ -31,6 +31,7 @@ class Candidate:
     historical: bool=False
     approval_date: str=""
     approval_reference: str=""
+    replaces: str=''
 
 
 def index_path(stored,root):
@@ -88,6 +89,43 @@ def historical_candidates(lib,root):
     return result
 
 
+def _record_folders(cache,root):
+    """Customer folder of each active reviewed record, computed once per registry stamp."""
+    if cache.get('folders') is None:
+        folders=collections.defaultdict(list)
+        for p in cache['lib'].records:
+            if normal(p.status)!='reviewed':continue
+            try:rel=map_path(p.path,root).relative_to(root)
+            except (OSError,ValueError):continue
+            if len(rel.parts)>1:folders[rel.parts[0].casefold()].append(p)
+        cache['folders']=dict(folders)
+    return cache['folders']
+
+
+def suggest_existing(cache,root,c):
+    """V2.21: recognise a new PDF as an updated version of one existing proof.
+    Fills only blank fields from that proof; the operator still confirms everything."""
+    pool=_record_folders(cache,root).get(c.customer.casefold(),[])
+    if not pool:return None
+    if c.item:hits=[p for p in pool if normal(p.item)==normal(c.item)]
+    else:
+        stem=' '+' '.join(re.findall(r'[0-9a-z]+',Path(c.path).stem.casefold()))+' '
+        def found(item):
+            tokens=re.findall(r'[0-9a-z]+',normal(item));key=''.join(tokens)
+            if len(key)<4:return False
+            if key.isdigit():return len(key)>=6 and re.search(r'(?<!\d)'+key+r'(?!\d)',stem) is not None
+            return ' '+' '.join(tokens)+' ' in stem
+        hits=[p for p in pool if found(p.item)]
+    if len({(normal(p.item),normal(p.classification)) for p in hits})!=1 or len(hits)!=1:return None
+    old=hits[0]
+    c.customer=old.customer
+    for field,value in (('item',old.item),('classification',old.classification),('size',old.size),('description',old.description)):
+        if not getattr(c,field) or (field=='classification' and c.classification=='Review'):setattr(c,field,value)
+    c.replaces=old.id
+    if c.status=='New':c.issue=f'Updated version of {old.id}. Check the details, then publish to replace it; the old PDF is archived.'
+    return old
+
+
 def validate_pdf(path,extract=True):
     from pypdf import PdfReader
     with open(path,'rb') as f:
@@ -133,7 +171,7 @@ def scan(book,root,progress=lambda *a:None,stop=lambda:False,verify_known=False,
         if registry_stamp(book)!=stamp[2]:raise RuntimeError('Registry changed during scan; retry')
         # Reuse unchanged signatures after publication, never across roots or full verification.
         retained=cache.get('pdf',{}) if not verify_known and cache.get('stamp',())[:2]==stamp[:2] else {}
-        cache.update(stamp=stamp,index=(paths,ids,hashes),historical={},pdf=retained)
+        cache.update(stamp=stamp,index=(paths,ids,hashes),historical={},pdf=retained,lib=lib,folders=None)
     else:paths,ids,hashes=cache['index']
     recoverable=cache.get('historical',{});previous=cache.get('pdf',{});next_pdf={}
     results=[]; files=[]; errors=[]
@@ -207,6 +245,8 @@ def scan(book,root,progress=lambda *a:None,stop=lambda:False,verify_known=False,
     new=[c for c in results if c.status=='New']; counts=collections.Counter(c.id for c in new); hashes2=collections.Counter(c.sha for c in new)
     for c in new:
         if counts[c.id]>1 or hashes2[c.sha]>1: c.status='Conflict'; c.issue='Multiple new files share an ID or content hash; reconcile first'
+    for c in new:
+        if c.status=='New':suggest_existing(cache,root,c)
     for e in errors: results.append(Candidate('',status='Error',issue=e))
     if registry_stamp(book)!=stamp[2]:raise RuntimeError('Registry changed during scan; retry')
     cache['pdf']=next_pdf
@@ -532,12 +572,12 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
     standalone=parent is None
     win=tk.Tk() if standalone else parent.winfo_toplevel()
     if standalone:
-        win.title('Proof Library 2.19 | Proof Monitor'); from branding import set_window_icon; set_window_icon(win); win.geometry('1200x800'); win.minsize(950,650)
+        win.title('Proof Library 2.21 | Proof Monitor'); from branding import set_window_icon; set_window_icon(win); win.geometry('1200x800'); win.minsize(950,650)
     frame=ttk.Frame(win if standalone else parent,padding=16); frame.pack(fill='both',expand=True)
     title_row=ttk.Frame(frame); title_row.pack(fill='x')
     ttk.Label(title_row,text='New proofs',font=('Segoe UI',17,'bold')).pack(side='left')
     ttk.Label(title_row,text=('Review and publish new PDFs here. Monitoring continues while you search.' if allow_publish else 'New files are detected automatically. An administrator must publish them.'),wraplength=620,style='Muted.TLabel').pack(side='left',padx=12)
-    book=book_var if book_var is not None else tk.StringVar(value=DEFAULT_BOOK); root=root_var if root_var is not None else tk.StringVar(value=DEFAULT_ROOT); verify=tk.BooleanVar(value=False); auto=tk.BooleanVar(value=automatic); recover=tk.BooleanVar(value=False)
+    book=book_var if book_var is not None else tk.StringVar(value=DEFAULT_BOOK); root=root_var if root_var is not None else tk.StringVar(value=DEFAULT_ROOT); verify=tk.BooleanVar(value=False); tidy=tk.BooleanVar(value=allow_publish); auto=tk.BooleanVar(value=automatic); recover=tk.BooleanVar(value=False)
     for label,var,func in [('Master workbook',book,lambda:filedialog.askopenfilename(filetypes=[('Excel','*.xlsx')])),('Proof folder',root,filedialog.askdirectory)] if standalone else []:
         r=ttk.Frame(frame); r.pack(fill='x',pady=3); ttk.Label(r,text=label,width=18).pack(side='left'); ttk.Entry(r,textvariable=var).pack(side='left',fill='x',expand=True)
         def browse(v=var,f=func):
@@ -619,7 +659,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
     def start_scan(automatic=False):
         nonlocal next_run,last_report_path
         if busy or prompt_open or queued is not None:return
-        b,r=scope(); v=verify.get() and not automatic; include_history=False
+        b,r=scope(); v=verify.get() and not automatic; include_history=False; clean=allow_publish and tidy.get()
         if state.scope!=(b,r):
             state.switch((b,r)); last_report_path=None; drafts.clear()
         old_signature=state.last_report; cancelled.clear(); workmode(True,True); msg.set('Checking for new proofs…')
@@ -631,11 +671,18 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
                     now=time.monotonic()
                     if now-last[0]>=0.15 or (n and i==n):q.put(('progress',(i,n,t)));last[0]=now
                 data,known,total=scan(b,r,progress,cancelled.is_set,v,optimization=scan_cache,include_historical=include_history)
+                cleaned=0
+                if clean:
+                    import proof_cleanup
+                    moved,_=proof_cleanup.run(b,r,data)
+                    if moved:
+                        cleaned=len(moved)
+                        data,known,total=scan(b,r,progress,cancelled.is_set,False,optimization=scan_cache,include_historical=include_history)
                 signature=fingerprint(data); path=None; report_error=None
                 if not automatic or signature!=old_signature:
                     try:path=report(data)
                     except Exception as e:report_error=str(e)
-                q.put(('scan',(data,known,total,path,signature,report_error,(b,r),automatic)))
+                q.put(('scan',(data,known,total,path,signature,report_error,(b,r),automatic,cleaned)))
             except Exception as e:q.put(('scan_error',(str(e),automatic,(b,r))))
         threading.Thread(target=worker,daemon=True).start()
     def toggle_auto():
@@ -666,7 +713,9 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
             candidates=replacement_matches(load_library(b),d)
             if d.historical and historical_item_matches(load_library(b),d):
                 messagebox.showwarning('Existing active item','Historical recovery cannot replace an active proof. Verify current artwork and use a new PDF for revisions.',parent=win);return
-            if len(candidates)==1:
+            if len(candidates)==1 and d.replaces and candidates[0].id==d.replaces:
+                previous=candidates[0]
+            elif len(candidates)==1:
                 old=candidates[0]
                 choice=messagebox.askyesnocancel('Existing item found',f'{old.customer} | {old.item}\nCurrent size: {old.size} | New size: {d.size}\nCurrent ID: {old.id}\n\nYES: Replace this proof and archive the previous PDF.\nNO: Keep both only for independently required, customer-approved versions. For renewals, choose Replace.\nCANCEL: Do not publish.',parent=win)
                 if choice is None:return
@@ -734,6 +783,16 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
     def details():
         c=chosen(); messagebox.showinfo('Monitor details',msg.get()+('\n\n'+c.path+'\n'+c.issue if c else ''),parent=win)
     ttk.Button(advanced,text='Scan report / file details',command=details).pack(side='left',padx=8)
+    if allow_publish:
+        ttk.Checkbutton(advanced,text='Move duplicate copies to the _Cleanup folder automatically',variable=tidy).pack(side='left',padx=8)
+        def undo_cleanup():
+            import proof_cleanup
+            found=proof_cleanup.batches(root.get().strip())
+            if not found:messagebox.showinfo('Restore cleanup','No cleanup batches found in this proof folder.',parent=win);return
+            if not messagebox.askyesno('Restore cleanup',f'Put every file from the most recent cleanup ({found[0].name}) back where it was?',parent=win):return
+            done,skipped=proof_cleanup.restore(found[0])
+            messagebox.showinfo('Restore cleanup',f'{len(done)} file(s) restored.'+('\n\nNot restored:\n'+'\n'.join(skipped[:15]) if skipped else ''),parent=win)
+        ttk.Button(advanced,text='Restore last cleanup',command=undo_cleanup).pack(side='left')
     ttk.Button(actions,text='Open Selected File',command=open_file).pack(fill='x',pady=(4,3))
     add=ttk.Button(actions,text='Publish Selected Reviewed Proof',style='Primary.TButton',command=add_one,state='disabled');add.pack(fill='x',pady=(3,0))
     publish_help=tk.StringVar(value='Select a new proof to register.'); ttk.Label(actions,textvariable=publish_help,style='CardMuted.TLabel',wraplength=280,justify='left').pack(anchor='w',fill='x',pady=(4,0))
@@ -757,7 +816,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
     def notify(fresh):
         nonlocal prompt_open
         if not fresh:return
-        names='\n'.join('• '+Path(c.path).name for c in fresh[:5]);more=f'\n…and {len(fresh)-5} more.' if len(fresh)>5 else ''
+        names='\n'.join('• '+Path(c.path).name+(f'  (update to {c.replaces})' if c.replaces else '') for c in fresh[:5]);more=f'\n…and {len(fresh)-5} more.' if len(fresh)>5 else ''
         prompt_open=True
         try:
             win.deiconify();win.lift()
@@ -775,7 +834,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
                 if kind=='progress':
                     i,n,t=val;bar.configure(maximum=max(n,1),value=i);msg.set(f'Checking {i:,} / {n:,} files' if n else t)
                 elif kind=='scan':
-                    data,known,total,path,signature,report_error,which,automatic=val
+                    data,known,total,path,signature,report_error,which,automatic,cleaned=val
                     next_run=time.monotonic()+interval
                     if automatic and not auto.get():
                         workmode(False);msg.set('Automatic check paused — pending list retained.');finish_queued([], 'Background check paused.');continue
@@ -785,7 +844,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
                     if path:state.last_report=signature;last_report_path=path
                     fresh=state.new_alerts(rows) if queued is None and not prompt_open and (not automatic or auto.get()) else []
                     pending=sum(c.status=='New' for c in rows); other=len(rows)-pending
-                    msg.set(f'Checked {total:,} files | {known:,} known PDFs skipped | {pending} new pending | {other} issues/other | report: {last_report_path or "none"}'+(f' | Report error: {report_error}' if report_error else ''))
+                    msg.set((f'Moved {cleaned} duplicate cop{"y" if cleaned==1 else "ies"} to _Cleanup | ' if cleaned else '')+f'Checked {total:,} files | {known:,} known PDFs skipped | {pending} new pending | {other} issues/other | report: {last_report_path or "none"}'+(f' | Report error: {report_error}' if report_error else ''))
                     if finish_queued(data):continue
                     if fresh:notify(fresh)
                 elif kind=='published':
