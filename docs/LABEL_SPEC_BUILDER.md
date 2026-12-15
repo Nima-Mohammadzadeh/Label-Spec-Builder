@@ -1,4 +1,4 @@
-# Label Spec Builder (V2.23)
+# Label Spec Builder (V2.23, V2.24)
 
 The Label Spec Builder lays out a new RFID label and produces a proof sheet for
 the customer to approve. It is bundled with Proof Library as
@@ -29,10 +29,21 @@ Scheme, Human Readable, Starting Serial, Item Type, Approved By and Approval
 Date. Fill the rest of the template (photos, printer settings, signature) by
 hand.
 
+## Sending the proof to Proof Library (V2.24)
+
+On the host, the proof sheet has a **Proof Library** section with the extra
+proof details (printer settings, Replaces Proof ID, approval reference) and
+**Send to Proof Library**. The proof goes on hold until the customer
+approves, then an administrator publishes it and it replaces the old proof.
+See [PROOFS_ON_HOLD.md](PROOFS_ON_HOLD.md).
+
 ## Starting from a proof
 
 `/label-spec#pl=1&customer=..&item=..&size=..&type=UPC&proof=PF-...`
-starts a new spec. If the open spec had unsaved changes, it is saved on this
+starts a new spec. Since V2.24 the proof in `proof=` becomes the new
+proof's Replaces Proof ID, and its printer settings are copied in.
+`/label-spec#pl=1&open=<spec file>.json` opens a shared spec (Proofs on hold
+links to the spec each proof was made from). If the open spec had unsaved changes, it is saved on this
 PC first. A size within 0.03 in of a standard size (L 1.764 x 0.718,
 Y 1.85 x 0.91, S 2.91 x 0.47, B 2.126 x 1.339, W 3 x 1) picks that size;
 anything else becomes a custom size. Sizes in mm or cm are converted.

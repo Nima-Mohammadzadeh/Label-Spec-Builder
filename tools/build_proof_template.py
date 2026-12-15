@@ -178,6 +178,10 @@ def build_pages():
         field(f'Seq Serial {r}', tx + 30, sy, 92, h=13, size=8)
         field(f'Seq EPC {r}', tx + 130, sy, tw - 130, h=13, size=8, font='Courier')
         sy -= 16
+    # V2.24: production notes from the Label Spec Builder (special instructions to finish the job)
+    section(c, tx, sy - 1, tw, 'Production Notes')
+    field('Production Notes', tx, 36, tw, h=sy - 36 - 10, size=8, multiline=True,
+          tip='Special instructions needed to finish this job (packing, roll size, core, cores per box, etc.)')
 
     footer(c, 2)
     c.showPage(); c.save()

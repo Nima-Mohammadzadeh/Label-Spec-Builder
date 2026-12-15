@@ -9,7 +9,8 @@
   Email / Ticket for Proof Library.
 * **Page 2, Encoding Breakdown:** EPC in hex, tag URI, GS1 key, a coloured bit
   map, a bit-field table (field, bits, binary, value, meaning) and the first
-  five tags in the order, across the full page width.
+  five tags in the order, across the full page width, then Production Notes
+  (V2.24) for special instructions needed to finish the job.
 
 The PDF stays fillable, so the customer can approve and sign it in Acrobat.
 
@@ -50,6 +51,7 @@ reads these fields and marks the file "Proof form fields read":
 | Date Approved | Approval date | mm/dd/yyyy |
 | Approval Email / Ticket (internal) | Approval reference | |
 | Approved By | Approval reference | "Signed proof, approved by ..." when the email / ticket is blank |
+| Proof ID (header) | Proof ID | V2.24: a PF-... ID assigned by Proof Library is kept when the file name has no ID. Anything else (such as a date) is ignored |
 
 The operator still checks every value and confirms the customer approval
 before publishing.

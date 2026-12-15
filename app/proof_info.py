@@ -102,6 +102,10 @@ def normalise(raw):
     rep = ID_RE.search(raw.get('replaces', ''))
     if rep:
         out['replaces'] = rep.group(0).upper()
+    # V2.24: a proof made by the Label Spec Builder carries its Proof ID (PF-...) in the form.
+    pid = ID_RE.fullmatch(raw.get('proof_id', '').strip().upper())
+    if pid:
+        out['form_id'] = pid.group(0)
     try:
         out['approval_date'] = date.fromisoformat(raw.get('approval_date', '')).isoformat()
     except ValueError:
@@ -121,6 +125,7 @@ FORM_FIELDS = {
     'approval_date': ('Approval Date', 'Date Approved'),
     'approval_reference': ('Approval Reference',),
     'approved_by': ('Approved By',),
+    'proof_id': ('Proof ID',),
 }
 _FORM_KEYS = {re.sub(r'[^a-z0-9]', '', n.casefold()): k for k, names in FORM_FIELDS.items() for n in names}
 US_DATE = re.compile(r'(\d{1,2})/(\d{1,2})/(\d{4})')

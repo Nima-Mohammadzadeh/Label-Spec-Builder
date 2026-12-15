@@ -128,14 +128,18 @@ def delete_spec(root, name):
 TEMPLATE = Path(__file__).resolve().parent.parent / 'templates' / 'Proof_Template.pdf'
 # Fields the builder may fill; everything else on the template is left for the operator.
 TEMPLATE_FIELDS = ('Customer', 'Part Description', 'UPC or Item Number', 'Label Size', 'PO', 'Inlay', 'Barcode Type',
-                   'Encoding Scheme', 'Human Readable', 'Starting Serial', 'Item Type', 'Approved By', 'Approval Date')
+                   'Encoding Scheme', 'Human Readable', 'Starting Serial', 'Item Type', 'Approved By', 'Approval Date',
+                   # V2.24: everything else the proof needs, so nothing is left to type in Acrobat
+                   'Font Type and Size', 'Print', 'Printer Speed', 'Printer Darkness', 'Rewind Orientation',
+                   'Replaces Proof ID', 'Approval Reference', 'Production Notes')
+MULTILINE = ('Production Notes',)
 ITEM_TYPES = ('UPC', 'Non-UPC')
 
 
 MAX_SNIPPET = 3 * 1024 * 1024
 
 
-def fill_template(values, template=None, epc_hex='', label_png=b''):
+def fill_template(values, template=None, epc_hex='', label_png=b'', proof_id=''):
     """Return (pdf bytes, filled field names): the Proof Template with the builder's values,
     the label preview as the Label Snippet and, when the spec has an EPC, the Encoding
     Breakdown page. Uses proof_builder.build_proof so it matches proofs made in the Proof Builder."""
@@ -146,11 +150,18 @@ def fill_template(values, template=None, epc_hex='', label_png=b''):
         raise ValueError('Send the template fields as an object.')
     clean = {}
     for k in TEMPLATE_FIELDS:
-        v = ' '.join(str(values.get(k) or '').split())[:200]
+        if k in MULTILINE:
+            v = '\n'.join(' '.join(line.split()) for line in str(values.get(k) or '').splitlines()).strip()[:600]
+        else:
+            v = ' '.join(str(values.get(k) or '').split())[:200]
         if k == 'Item Type' and v not in ITEM_TYPES:
             v = ''
         if v:
             clean[k] = v
+    # The Proof ID is only ever assigned by Proof Library (proof_handoff), never typed in the builder.
+    from proof_lookup import ID_RE
+    if proof_id and ID_RE.fullmatch(proof_id):
+        clean['Proof ID'] = proof_id.upper()
     from pypdf import PdfReader
     names = set(PdfReader(str(template)).get_fields() or {})
     clean = {k: v for k, v in clean.items() if k in names}
@@ -178,7 +189,8 @@ def fill_template(values, template=None, epc_hex='', label_png=b''):
 def prefill_link(p):
     """Builder link that starts a new spec from a proof record."""
     from urllib.parse import urlencode
-    args = {'pl': '1', 'customer': p.customer, 'item': p.item, 'size': p.size, 'type': p.classification, 'proof': p.id}
+    args = {'pl': '1', 'customer': p.customer, 'item': p.item, 'size': p.size, 'type': p.classification, 'proof': p.id,
+            'desc': p.description}
     return '/label-spec#' + urlencode({k: v for k, v in args.items() if v})
 
 
