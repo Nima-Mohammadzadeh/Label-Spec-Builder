@@ -54,7 +54,7 @@ def save_access(config,mode,password=None,cert='',key=''):
 class Management:
     def __init__(self,cache,password,secure=False,interval=60):
         self.cache=cache;self.password=password;self.secure=secure;self.interval=interval
-        self.lock=threading.RLock();self.work=threading.Lock();self.sessions={};self.candidates={};self.error='';self.issues=[];self.last_scan='Waiting for first scan';self.counts=(0,0);self.stop=threading.Event();self.wake=threading.Event();self.worker=None;self.failures=[];self.scan_cache={};self.queue_revision=0;self.include_historical=False
+        self.lock=threading.RLock();self.work=threading.Lock();self.sessions={};self.candidates={};self.error='';self.issues=[];self.last_scan='Waiting for first scan';self.counts=(0,0);self.stop=threading.Event();self.wake=threading.Event();self.worker=None;self.failures=[];self.scan_cache={};self.queue_revision=0;self.include_historical=False;self.cleaned=0
     def start(self):
         self.worker=threading.Thread(target=self.loop,daemon=True);self.worker.start()
     def close(self):
@@ -72,6 +72,12 @@ class Management:
             if self.stop.is_set():return
             try:
                 rows,known,total=scan(self.cache.book,self.cache.root,stop=self.stop.is_set,optimization=self.scan_cache,include_historical=False)
+                # V2.21: move verified duplicate copies out of customer folders (never deleted).
+                import proof_cleanup
+                moved,_=proof_cleanup.run(self.cache.book,self.cache.root,rows)
+                if moved:
+                    self.cleaned+=len(moved)
+                    rows,known,total=scan(self.cache.book,self.cache.root,stop=self.stop.is_set,optimization=self.scan_cache,include_historical=False)
                 items={secrets.token_urlsafe(18):c for c in rows if c.status=='New'}
                 with self.lock:
                     # preserve tokens for unchanged items across polling cycles
