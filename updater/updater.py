@@ -1,4 +1,4 @@
-"""Proof Library offline, version-checked, in-place updater (V2.22 edition).
+"""Proof Library offline, version-checked, in-place updater (V2.26.0 edition).
 
 Uses only Python standard library (3.10+). Fails closed on unexpected app files.
 Only software files explicitly in a signed-off SHA256 manifest are modified.
@@ -40,14 +40,18 @@ def safe_relative(s: str) -> Path:
     pos = PurePosixPath(s)
     if (not s or '\\' in s or s.startswith('/') or '\x00' in s or ':' in s
         or any(x in ('', '.', '..') for x in pos.parts)
-        or pos.parts[0] not in ('app','docs','Launch_Proof_Library.bat') and pos.suffix.lower()!='.txt'):
+        or pos.parts[0] not in ('app','docs','templates','Launch_Proof_Library.bat') and pos.suffix.lower()!='.txt'):
         raise UpdateError('Unapproved or unsafe update path: '+repr(s))
     if pos.parts[0]=='app':
         if len(pos.parts)<2 or (pos.suffix.lower() not in ('.py','.txt','.png','.ico','.vbs','.bat')
-             and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))):
+             and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))
+             # V2.23: the bundled Label Spec Builder page and its integration script
+             and not (len(pos.parts)==3 and pos.parts[1]=='assets' and pos.suffix.lower() in ('.html','.js'))):
             raise UpdateError('The updater will not modify app data: '+s)
     elif pos.parts[0]=='docs':
         if len(pos.parts)!=2 or pos.suffix.lower()!='.md':raise UpdateError('Only documentation may be added under docs: '+s)
+    elif pos.parts[0]=='templates':
+        if len(pos.parts)!=2 or pos.suffix.lower()!='.pdf':raise UpdateError('Only proof templates may be added under templates: '+s)
     elif len(pos.parts)>1 or (pos.name!='Launch_Proof_Library.bat' and pos.suffix.lower()!='.txt'):
         raise UpdateError('Only reviewed root documentation may be updated: '+s)
     if pos.name.casefold() in DATA_NAMES or 'customer_control.json' in pos.name.casefold():

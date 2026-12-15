@@ -31,6 +31,39 @@ JS='''(()=>{const form=document.querySelector('form'),search=document.getElement
 QUEUE_JS='''(()=>{let busy=false,leaving=false;document.addEventListener('submit',()=>leaving=true);async function tick(){if(busy||leaving||document.hidden)return;busy=true;try{const r=await fetch('/manage/status',{cache:'no-store'});if(!r.ok)throw Error();const x=await r.json();document.getElementById('last-check').textContent=x.last;document.getElementById('queue-notice').hidden=true;if(String(x.revision)!==document.body.dataset.queueRevision){if(!document.activeElement.closest('a,button,input,select,summary')&&!document.querySelector('details[open]'))location.replace(location.pathname==='/manage'?location.pathname+location.search:'/manage');else{const n=document.getElementById('queue-notice');n.hidden=false;n.textContent='Queue updated. Select Refresh queue when ready.'}}}catch(e){const n=document.getElementById('queue-notice');n.hidden=false;n.textContent='Queue status unavailable or session expired. Refresh to reconnect.'}finally{busy=false}}setInterval(tick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})})();'''
 def header(management=False,admin=False):
     mg='<a class="navlink" href="/manage"'+(' aria-current="page"' if admin else '')+'>Proof Management</a>' if management or admin else ''
-    return '<a class="skip" href="#main">Skip to content</a><header><div class="brand"><img src="/logo.png" alt=""><div><h1>Proof Library</h1><span>ENCODING ROOM / QUALITY ASSURANCE</span><span class="version" title="Host started '+E(__import__('version').STARTED)+'">'+E(__import__('version').LABEL)+'</span></div></div><nav aria-label="Workspaces"><a class="navlink" href="/"'+(' aria-current="page"' if not admin else '')+'>Proof Search</a>'+mg+('</nav></header>')
+    return '<a class="skip" href="#main">Skip to content</a><header><div class="brand"><img src="/logo.png" alt=""><div><h1>Proof Library</h1><span>ENCODING ROOM / QUALITY ASSURANCE</span><span class="version" title="Host started '+E(__import__('version').STARTED)+'">'+E(__import__('version').LABEL)+'</span></div></div><nav aria-label="Workspaces"><a class="navlink" href="/">Workspace</a><a class="navlink" href="/search"'+(' aria-current="page"' if not admin else '')+'>Proof Search</a><a class="navlink" href="/label-spec">Label Spec Builder</a>'+mg+('</nav></header>')
 def document(body,title,*,management=False,admin=False,script='',attrs=''):
-    return f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)} | Proof Library</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css">{script}</head><body {attrs}>{header(management,admin)}<main id="main">{body}</main></body></html>'
+    return f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)} | Proof Library</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css"><script src="/embed.js"></script>{script}</head><body {attrs}>{header(management,admin)}<main id="main">{body}</main></body></html>'
+# V2.25: one look for every page, matching the Label Spec Builder (light, compact, blue accent).
+CSS += """
+:root{--bg:#f5f6f8;--surface:#fff;--ink:#1f2933;--muted:#52606d;--line:#d9dee4;--accent:#1a5fb4;--accent-hover:#154c90;--soft:#e8f0fb;--nav:#fff;--warn:#a85a00;--warn-bg:#fff3e0;--ok:#1d6b3a;--ok-bg:#e6f4ea;--bad:#a3262a;--bad-bg:#fdeaea;--shadow:none;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+body{font:15px/1.45 system-ui,"Segoe UI",-apple-system,Arial,sans-serif}
+header{background:transparent;color:var(--ink);max-width:1236px;margin:0 auto;padding:16px 18px 0;min-height:0;align-items:center}
+header img{width:30px;height:30px}header .brand>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+h1{font-size:22px;font-weight:600;letter-spacing:0}header span{color:var(--muted);font-size:12.5px}
+.brand .version{background:var(--soft);color:var(--accent);font-weight:600;margin:0}
+header .navlink{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:13px;font-weight:500}
+header .navlink:hover{background:var(--soft)}header .navlink[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1236px;padding:16px 18px 48px}
+h2{font-size:20px;font-weight:600;letter-spacing:0}h3{font-size:16px;font-weight:600}
+.eyebrow{font-size:12px;letter-spacing:.06em;font-weight:600;color:var(--muted)}
+.search,.card,.results{border-radius:10px}.search,.card{padding:14px 16px;margin:0 0 12px}
+label{font-weight:400;color:var(--muted)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.searchbar input{font-size:17px;padding:9px 12px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button,.btn{font:500 13.5px/1.4 system-ui,"Segoe UI",Arial,sans-serif;border-radius:6px;padding:6px 12px;min-height:34px}
+.secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}.secondary:hover{background:var(--soft)}
+.pill{background:var(--ok-bg);color:var(--ok);border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:500}.dot{background:var(--ok)}
+.quick-link{border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:500;color:var(--ink)}
+.status-tag{border-radius:99px;padding:2px 9px;font-weight:500;font-size:12px}
+.status-tag.danger{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+.status-tag.warning{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.status-tag.success{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.banner{border-radius:8px}
+.age-strip{border-radius:10px;padding:10px 14px}
+th{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.proof-id small,.item{font-family:var(--mono)}
+.embedded header,.embedded .skip{display:none}.embedded main{padding-top:4px}
+th[data-arrow]::after{content:attr(data-arrow)}
+"""

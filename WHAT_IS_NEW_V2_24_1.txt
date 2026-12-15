@@ -1,0 +1,26 @@
+PROOF LIBRARY V2.24.1 - APPROVAL DATE ONLY
+==========================================
+Includes everything in V2.24.0 (see WHAT_IS_NEW_V2_24.txt).
+
+1. The approval reference (email / ticket) is no longer asked for.
+   Publishing still needs the actual customer approval date and the
+   confirmation tick. Removed from:
+   - the proof template (the "Approval email / ticket" box in Customer Approval),
+   - the Label Spec Builder's Proof Library section,
+   - Proofs on hold (desktop and browser), new-proof publishing (desktop and
+     browser) and "Document existing approval" in the Customer control center.
+
+2. A recorded approval date alone now counts as documented approval in QA
+   ("Approval documented"), in renewal reports and in the Customer control
+   center. References already in the registry are kept.
+
+3. Proof details show "Customer approval date" (the reference line is gone).
+
+FILES CHANGED
+   app\version.py (2.24.1), app\customer_policy.py, app\qa_workflow.py,
+   app\web_host.py, app\hosted_management.py, app\customer_control.py,
+   app\new_proof_scanner.py, app\handoff_gui.py, app\proof_handoff.py,
+   app\label_specs.py, app\assets\label_spec_bridge.js
+   templates\Proof_Template.pdf, tools\build_proof_template.py
+   tests: test_customer_control.py, test_v224_handoff.py
+   docs\PROOFS_ON_HOLD.md, docs\PROOF_TEMPLATE.md, docs\LABEL_SPEC_BUILDER.md

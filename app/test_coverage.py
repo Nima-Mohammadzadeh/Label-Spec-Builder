@@ -57,5 +57,5 @@ class CoverageTests(unittest.TestCase):
         def preview():
             code,body,_=req('/manage/preview',form,cookie);self.assertEqual(code,200,body);self.assertIn('artwork_confirmed',body);return re.search(r'name="plan" value="([^"]+)"',body).group(1)
         nonce=preview();self.assertEqual(req('/manage/publish',dict(csrf=csrf,plan=nonce,choice='keep'),cookie)[0],400)
-        nonce=preview();code,body,_=req('/manage/publish',dict(csrf=csrf,plan=nonce,choice='keep',artwork_confirmed='yes',approval_date=__import__('datetime').date.today().isoformat(),approval_reference='TEST FIXTURE'),cookie);self.assertEqual(code,200,body);self.assertIn('809 reviewed proofs',req('/')[1]);self.assertEqual(len(load_library(self.book).records),809)
+        nonce=preview();code,body,_=req('/manage/publish',dict(csrf=csrf,plan=nonce,choice='keep',artwork_confirmed='yes',approval_date=__import__('datetime').date.today().isoformat(),approval_reference='TEST FIXTURE'),cookie);self.assertEqual(code,200,body);self.assertIn('809 reviewed proofs',req('/search')[1]);self.assertEqual(len(load_library(self.book).records),809)
 if __name__=='__main__':unittest.main(verbosity=2)

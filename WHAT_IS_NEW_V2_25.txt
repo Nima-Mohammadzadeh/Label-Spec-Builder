@@ -1,0 +1,41 @@
+PROOF LIBRARY V2.25.0 - ONE-PAGE WORKSPACE
+==========================================
+Includes everything in V2.24.1 (see WHAT_IS_NEW_V2_24_1.txt).
+Guide: docs\ONE_PAGE_WORKSPACE.md
+
+1. The host's home page (http://<host>:<port>/) is now one workspace page with
+   tabs across the top, in the same look as the Label Spec Builder:
+   - Find a proof: scan or search, filters, and proof details open beside the
+     results (no separate page). Read-only, exactly the same rules as before.
+   - Build a proof: the Label Spec Builder, inside the page.
+   - Proofs on hold, New PDFs, Follow-ups (Customer control center) and Reports
+     (CSV downloads): administrator tabs, shown only when the host runs with
+     management turned on. They still need the management sign-in.
+   Counts on the tabs (proofs on hold, new PDFs, overdue follow-ups) update by
+   themselves. "Build a new proof from this one" starts a Spec Builder spec
+   from the selected proof.
+
+2. Every browser page now uses the Spec Builder's look (light, compact, blue).
+
+3. The old QA search page is still at /search, and old bookmarks such as
+   /?q=012345678905 still open it. To keep the old page as the home page, add
+   "home_page": "classic" to Host_Configuration.json.
+
+4. Launcher: "Open the one-page workspace in your browser".
+
+5. Fix: browser sign-in to Proof Management. Pages now send
+   Referrer-Policy: same-origin, so Chrome and Edge send the page's own origin
+   with forms (they sent "null" before, which the host rejected).
+
+SAFEGUARDS (unchanged)
+   QA search is read-only. Management needs the password (and HTTPS for
+   remote use). Publishing needs the approval date and the confirm tick.
+   Proofs on hold never appear to QA. Replaced PDFs are archived, not deleted.
+   Pages can only be framed by the host itself; the workspace cannot be framed.
+
+FILES CHANGED
+   app\workspace.py (new), app\web_host.py, app\web_ui.py, app\label_specs.py,
+   app\launcher.py, app\version.py (2.25.0), app\assets\label_spec_bridge.js
+   tests: test_v225_workspace.py (new), test_web_host.py,
+   test_hosted_management.py, test_coverage.py, test_v223_label_specs.py
+   docs\ONE_PAGE_WORKSPACE.md (new)

@@ -33,6 +33,7 @@ class Candidate:
     approval_reference: str=""
     replaces: str=''
     form: str=''
+    form_id: str=''
 
 
 def index_path(stored,root):
@@ -90,7 +91,7 @@ def historical_candidates(lib,root):
     return result
 
 
-CACHED_FIELDS=('item','size','classification','description','customer','approval_date','approval_reference','replaces','form')
+CACHED_FIELDS=('item','size','classification','description','customer','approval_date','approval_reference','replaces','form','form_id')
 
 
 def _record_folders(cache,root):
@@ -130,7 +131,7 @@ def suggest_existing(cache,root,c):
                 if key.isdigit():return len(key)>=6 and re.search(r'(?<!\d)'+key+r'(?!\d)',stem) is not None
                 return ' '+' '.join(tokens)+' ' in stem
             hits=[p for p in pool if found(p.item)]
-    lead='PROOF INFO block read. ' if c.form else ''
+    lead={'form':'Proof form fields read. ','text':'PROOF INFO block read. '}.get(c.form,'')
     if len(hits)!=1:
         if c.status=='New' and (lead or note):c.issue=lead+note+'Check the pre-filled details and customer approval before publishing.'
         return None
@@ -143,7 +144,13 @@ def suggest_existing(cache,root,c):
     return old
 
 
-def validate_pdf(path,extract=True):
+def read_pdf(path):
+    """(text of the first pages, fillable form field values); validates the PDF."""
+    return validate_pdf(path,fields=True)
+
+
+def validate_pdf(path,extract=True,fields=False):
+    """Validate the PDF; return its text, or (text, form field values) when fields=True."""
     from pypdf import PdfReader
     with open(path,'rb') as f:
         if f.read(5)!=b'%PDF-': raise ValueError('Missing PDF signature')
@@ -151,9 +158,13 @@ def validate_pdf(path,extract=True):
         reader=PdfReader(f,strict=False)
         if reader.is_encrypted: raise ValueError('Encrypted PDF; review manually')
         if not len(reader.pages): raise ValueError('PDF has no pages')
-        if not extract: return ''
-        try: return '\n'.join(p.extract_text() or '' for p in reader.pages[:5])
-        except Exception: return ''
+        if not extract: return ('',{}) if fields else ''
+        try: text='\n'.join(p.extract_text() or '' for p in reader.pages[:5])
+        except Exception: text=''
+        if not fields: return text
+        try: values={k:v.get('/V') for k,v in (reader.get_fields() or {}).items()}
+        except Exception: values={}
+        return text,values
 
 
 def hints(c,txt):
@@ -250,13 +261,15 @@ def scan(book,root,progress=lambda *a:None,stop=lambda:False,verify_known=False,
                 if cached and saved[2] is not None:
                     for field,value in saved[2].items():setattr(c,field,value)
                 else:
-                    txt=validate_pdf(p);hints(c,txt)
+                    txt,fields=validate_pdf(p,fields=True);hints(c,txt)
                     import proof_info
-                    form,source=proof_info.read(txt);proof_info.apply(c,form,source)
+                    form,source=proof_info.read(txt,fields);proof_info.apply(c,form,source)
                     if source:c.form=source
                 after=p.stat()
                 if (after.st_size,after.st_mtime_ns,after.st_ctime_ns,after.st_ino)!=signature:raise ValueError('File changed during extraction')
                 if len(next_pdf)<5000:next_pdf[key]=(signature,c.sha,{field:getattr(c,field) for field in CACHED_FIELDS})
+                # V2.24: keep the Proof ID printed on a builder proof when the filename has none and it is unused.
+                if c.form_id and not matches and c.form_id not in ids and not historical:c.id=c.form_id
                 c.historical=historical
                 c.issue='Confirm customer approval, item, classification and actual label size before publishing'
                 if age_status(c.date)!='current':c.status='Renewal required';c.issue=renewal_warning(c.date)
@@ -611,6 +624,11 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
             from customer_control import desktop
             desktop(win,book.get(),root.get())
         ttk.Button(tools,text='Customer control',command=control).pack(side='right',padx=4)
+        def holds():
+            # V2.24: proofs sent from the Label Spec Builder, waiting for customer approval
+            from handoff_gui import desktop as hold_window
+            hold_window(win,book.get(),root.get(),on_publish=on_publish)
+        ttk.Button(tools,text='Proofs on hold',command=holds).pack(side='right',padx=4)
     monitor_text=tk.StringVar(value='Monitor starting…'); ttk.Label(frame,textvariable=monitor_text,foreground='#156082',font=('Segoe UI',10,'bold')).pack(anchor='w')
     msg=tk.StringVar(value='Ready'); summary=tk.StringVar(value='Ready to check for new PDFs.')
     def concise_message(*_):
@@ -760,9 +778,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
         try:
             approved_on=simpledialog.askstring('Customer approval date','Enter the actual customer approval date (YYYY-MM-DD). Do not use today unless approved today.'+(' Pre-filled from the PROOF INFO block; check it.' if d.approval_date else ''),initialvalue=d.approval_date,parent=win)
             if approved_on is None:return
-            evidence=simpledialog.askstring('Approval evidence','Enter the customer approval email, ticket or document reference. Keep the evidence in your approved storage.',initialvalue=d.approval_reference,parent=win)
-            if evidence is None:return
-            try:approved_on,evidence=validate_approval(approved_on,evidence,d.date)
+            try:approved_on,evidence=validate_approval(approved_on,d.approval_reference,d.date)
             except ValueError as e:messagebox.showwarning('Approval information required',str(e),parent=win);return
             d=replace(d,approval_date=approved_on,approval_reference=evidence)
         finally:prompt_open=False
