@@ -1,3 +1,21 @@
+PROOF LIBRARY V2.22 - RELEASE NOTES
+===================================
+Existing installations (V2.17 to V2.20) should use the V2.22 SAFE IN-PLACE
+UPDATER. It preserves all live registry, customer-control, hosting and proof
+files and includes rollback.
+
+NEW IN V2.21 AND V2.22
+See WHAT_IS_NEW_V2_21.txt and WHAT_IS_NEW_V2_22.txt.
+- New proof versions are recognised and pre-filled; one confirmation replaces
+  the old proof, which is archived.
+- Duplicate copies move out of customer folders to _Cleanup (never deleted;
+  Options > Restore last cleanup).
+- The PROOF INFO block in the artwork pre-fills the review
+  (docs\PROOF_INFO_BLOCK.md).
+- The version number shows in every window, web page and /health, and each
+  start is logged to %LOCALAPPDATA%\Proof_Library\Version_History.csv.
+
+---- V2.20 RELEASE NOTES (for reference) ----
 PROOF LIBRARY V2.20 — RELEASE NOTES
 ===================================
 This is the full-install package. Existing installations should use the

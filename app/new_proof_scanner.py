@@ -130,7 +130,7 @@ def suggest_existing(cache,root,c):
                 if key.isdigit():return len(key)>=6 and re.search(r'(?<!\d)'+key+r'(?!\d)',stem) is not None
                 return ' '+' '.join(tokens)+' ' in stem
             hits=[p for p in pool if found(p.item)]
-    lead='PROOF INFO block read. ' if c.form else ''
+    lead={'form':'Proof form fields read. ','text':'PROOF INFO block read. '}.get(c.form,'')
     if len(hits)!=1:
         if c.status=='New' and (lead or note):c.issue=lead+note+'Check the pre-filled details and customer approval before publishing.'
         return None
@@ -143,7 +143,13 @@ def suggest_existing(cache,root,c):
     return old
 
 
-def validate_pdf(path,extract=True):
+def read_pdf(path):
+    """(text of the first pages, fillable form field values); validates the PDF."""
+    return validate_pdf(path,fields=True)
+
+
+def validate_pdf(path,extract=True,fields=False):
+    """Validate the PDF; return its text, or (text, form field values) when fields=True."""
     from pypdf import PdfReader
     with open(path,'rb') as f:
         if f.read(5)!=b'%PDF-': raise ValueError('Missing PDF signature')
@@ -151,9 +157,13 @@ def validate_pdf(path,extract=True):
         reader=PdfReader(f,strict=False)
         if reader.is_encrypted: raise ValueError('Encrypted PDF; review manually')
         if not len(reader.pages): raise ValueError('PDF has no pages')
-        if not extract: return ''
-        try: return '\n'.join(p.extract_text() or '' for p in reader.pages[:5])
-        except Exception: return ''
+        if not extract: return ('',{}) if fields else ''
+        try: text='\n'.join(p.extract_text() or '' for p in reader.pages[:5])
+        except Exception: text=''
+        if not fields: return text
+        try: values={k:v.get('/V') for k,v in (reader.get_fields() or {}).items()}
+        except Exception: values={}
+        return text,values
 
 
 def hints(c,txt):
@@ -250,9 +260,9 @@ def scan(book,root,progress=lambda *a:None,stop=lambda:False,verify_known=False,
                 if cached and saved[2] is not None:
                     for field,value in saved[2].items():setattr(c,field,value)
                 else:
-                    txt=validate_pdf(p);hints(c,txt)
+                    txt,fields=validate_pdf(p,fields=True);hints(c,txt)
                     import proof_info
-                    form,source=proof_info.read(txt);proof_info.apply(c,form,source)
+                    form,source=proof_info.read(txt,fields);proof_info.apply(c,form,source)
                     if source:c.form=source
                 after=p.stat()
                 if (after.st_size,after.st_mtime_ns,after.st_ctime_ns,after.st_ino)!=signature:raise ValueError('File changed during extraction')

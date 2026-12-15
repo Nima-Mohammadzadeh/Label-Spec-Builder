@@ -1,4 +1,4 @@
-"""V2.22 PROOF INFO block reader.
+"""V2.22 PROOF INFO block reader (V2.22.1: also reads the fillable proof template fields).
 
 The artwork template carries a small labelled text block, for example:
 
@@ -109,8 +109,57 @@ def normalise(raw):
     return out
 
 
-def read(text):
-    """Return (values, source); source is 'text' when a block was read, else ''."""
+# V2.22.1: fillable proof form (templates/Proof_Template.pdf). Field names, compared
+# without case, spaces or punctuation, map to the same values as the text block.
+FORM_FIELDS = {
+    'customer': ('Customer', 'Customer Name'),
+    'description': ('Part Description', 'Item Description'),
+    'item': ('UPC or Item Number', 'UPC / Item Number', 'Item Number', 'Part Number', 'UPC'),
+    'size': ('Label Size',),
+    'classification': ('Item Type', 'Type'),
+    'replaces': ('Replaces Proof ID', 'Replaces'),
+    'approval_date': ('Approval Date', 'Date Approved'),
+    'approval_reference': ('Approval Reference',),
+    'approved_by': ('Approved By',),
+}
+_FORM_KEYS = {re.sub(r'[^a-z0-9]', '', n.casefold()): k for k, names in FORM_FIELDS.items() for n in names}
+US_DATE = re.compile(r'(\d{1,2})/(\d{1,2})/(\d{4})')
+
+
+def from_fields(fields):
+    """Raw values from fillable form fields {name: value}, or None if no proof form fields exist."""
+    raw, known = {}, False
+    for name, value in (fields or {}).items():
+        key = _FORM_KEYS.get(re.sub(r'[^a-z0-9]', '', str(name).casefold()))
+        if not key:
+            continue
+        known = True
+        v = _clean(str(value if value is not None else '').lstrip('/'))
+        if v:
+            raw[key] = v
+    if not known:
+        return None
+    d = US_DATE.fullmatch(raw.get('approval_date', ''))
+    if d:
+        try:
+            raw['approval_date'] = date(int(d[3]), int(d[1]), int(d[2])).isoformat()
+        except ValueError:
+            pass
+    who = raw.pop('approved_by', '')
+    if who and not raw.get('approval_reference'):
+        raw['approval_reference'] = f'Signed proof, approved by {who}'[:180]
+    return raw
+
+
+def read(text, fields=None):
+    """Return (values, source); source is 'form' when proof form fields were read,
+    'text' when a PROOF INFO block was read, else ''. Form fields win: a proof
+    made from the fillable template is read from its fields only."""
+    raw = from_fields(fields)
+    if raw is not None:
+        values = normalise(raw)
+        if values:
+            return values, 'form'
     values = normalise(extract(text))
     return (values, 'text') if values else ({}, '')
 

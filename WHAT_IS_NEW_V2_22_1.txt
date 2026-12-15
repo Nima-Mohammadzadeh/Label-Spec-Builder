@@ -1,0 +1,29 @@
+PROOF LIBRARY V2.22.1 - FILLABLE PROOF TEMPLATE
+================================================
+Includes everything in V2.22.0 (see WHAT_IS_NEW_V2_22.txt).
+
+1. Fillable Printing & Encoding Proof template
+   templates\Proof_Template.pdf (given to the proofing team separately) has
+   the Proof V3 layout as a fillable PDF: photo boxes you click to add the
+   label and scanning photos, proof detail fields, customer approval and
+   signature, and a small internal Proof Library section.
+   Guide: docs\PROOF_TEMPLATE.md
+
+2. The Proof Monitor reads the template's form fields
+   Customer, part description, item number / UPC, label size, item type,
+   replaces proof ID, date approved, approval email / ticket and approved by
+   pre-fill the review. The file is marked "Proof form fields read". The
+   PDF does not need to be flattened. The text PROOF INFO block still works.
+   Operators still check everything and confirm approval before publishing.
+
+3. The updater also updates installations already at V2.22.0.
+
+FILES CHANGED
+   app\version.py (2.22.1), app\proof_info.py, app\new_proof_scanner.py
+   app\test_v2221_proof_form.py (new, 4 tests)
+   docs\PROOF_TEMPLATE.md (new)
+
+VERIFICATION (cloud test host, disposable data)
+   131 automated tests passed, 1 skipped as before.
+   Still to do: fill the template in Acrobat on a team PC and confirm the
+   Proof Monitor pre-fills it on the real host.
