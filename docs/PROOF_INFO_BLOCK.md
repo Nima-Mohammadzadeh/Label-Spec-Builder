@@ -1,6 +1,7 @@
 # PROOF INFO block (for the artwork team)
 
-Add this block to every proof you send to the customer folders. When the PDF
+Add this block to every proof you send to the customer folders.
+Proofs made from the fillable template (PROOF_TEMPLATE.md) do not need it. When the PDF
 lands, Proof Library reads it and fills in the review for the operator.
 The operator still checks every value and confirms the customer approval.
 
