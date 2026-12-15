@@ -1,9 +1,10 @@
-PROOF LIBRARY V2.24.1 - SAFE OFFLINE IN-PLACE UPDATER
+PROOF LIBRARY V2.25.0 - SAFE OFFLINE IN-PLACE UPDATER
 =====================================================
 
 Updates an existing standalone Proof Library installation in place.
-Supported EXACT previous releases: V2.17, V2.18, V2.19, V2.20, V2.22.0, V2.22.1, V2.23.0, V2.24.0.
-Target release: V2.24.1 (includes V2.21 to V2.24). See WHAT_IS_NEW_V2_24_1.txt and WHAT_IS_NEW_V2_24.txt first, then
+Supported EXACT previous releases: V2.17, V2.18, V2.19, V2.20, V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1.
+Target release: V2.25.0 (includes V2.21 to V2.24.1). See WHAT_IS_NEW_V2_25.txt first, then WHAT_IS_NEW_V2_24_1.txt,
+WHAT_IS_NEW_V2_24.txt,
 WHAT_IS_NEW_V2_23.txt, WHAT_IS_NEW_V2_22_1.txt, WHAT_IS_NEW_V2_22.txt and WHAT_IS_NEW_V2_21.txt.
 
 IMPORTANT: TEST FIRST
@@ -16,7 +17,8 @@ IMPORTANT: TEST FIRST
 5. Run Run_Proof_Library_Updater.bat, choose the SAME folder, check the paths
    and type UPDATE when prompted.
 6. Start Proof Library normally. The launcher header and window title should
-   now show V2.24.1, and http://<host>:<port>/health reports "version": "2.24.1".
+   now show V2.25.0, and http://<host>:<port>/health reports "version": "2.25.0".
+   The host's home page is now the one-page workspace (docs\ONE_PAGE_WORKSPACE.md).
 7. Verify QA search and Proof Management from the host and a second PC.
 
 AUTOMATIC SAFETY (unchanged from V2.20)
@@ -34,7 +36,7 @@ NEW IN THIS UPDATER
   launcher title (V2.17 to V2.20).
 - May add the artwork-team guides under docs\.
 - May add the blank proof template under templates\.
-- V2.24.1 also updates an installation already at V2.22.0, V2.22.1, V2.23.0 or V2.24.0.
+- V2.25.0 also updates an installation already at V2.22.0, V2.22.1, V2.23.0, V2.24.0 or V2.24.1.
 - Adds the Label Spec Builder (app\assets\label_spec_builder.html and
   label_spec_bridge.js, app\label_specs.py). The shared host saves specs in
   <proof root>\_Label_Specs; see docs\LABEL_SPEC_BUILDER.md.

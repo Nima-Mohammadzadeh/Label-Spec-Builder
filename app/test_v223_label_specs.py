@@ -40,7 +40,7 @@ class StorageTests(unittest.TestCase):
             h = base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()
             self.assertIn(f"'sha256-{h}'", csp)
         self.assertNotIn("'unsafe-inline'; img", csp.split('script-src')[1].split(';')[0] + ';')
-        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertIn("frame-ancestors 'self'", csp)
 
     def test_save_list_read_delete(self):
         with tempfile.TemporaryDirectory() as td:
@@ -167,7 +167,7 @@ class HostTests(unittest.TestCase):
         status, body, headers = self.call('/label_spec_bridge.js')
         self.assertEqual(status, 200)
         self.assertIn('javascript', headers['Content-Type'])
-        status, body, headers = self.call('/')
+        status, body, headers = self.call('/search')
         self.assertIn(b'href="/label-spec"', body)
         self.assertNotIn("'sha256-", headers['Content-Security-Policy'])
 

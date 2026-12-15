@@ -4,9 +4,9 @@ import csv, os, platform
 from datetime import datetime
 from pathlib import Path
 
-VERSION = '2.24.1'
+VERSION = '2.25.0'
 RELEASE_DATE = '2026-12-15'
-RELEASE_NAME = 'Approval date only (no approval reference)'
+RELEASE_NAME = 'One-page workspace'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']
