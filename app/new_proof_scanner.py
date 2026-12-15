@@ -33,6 +33,7 @@ class Candidate:
     approval_reference: str=""
     replaces: str=''
     form: str=''
+    form_id: str=''
 
 
 def index_path(stored,root):
@@ -90,7 +91,7 @@ def historical_candidates(lib,root):
     return result
 
 
-CACHED_FIELDS=('item','size','classification','description','customer','approval_date','approval_reference','replaces','form')
+CACHED_FIELDS=('item','size','classification','description','customer','approval_date','approval_reference','replaces','form','form_id')
 
 
 def _record_folders(cache,root):
@@ -267,6 +268,8 @@ def scan(book,root,progress=lambda *a:None,stop=lambda:False,verify_known=False,
                 after=p.stat()
                 if (after.st_size,after.st_mtime_ns,after.st_ctime_ns,after.st_ino)!=signature:raise ValueError('File changed during extraction')
                 if len(next_pdf)<5000:next_pdf[key]=(signature,c.sha,{field:getattr(c,field) for field in CACHED_FIELDS})
+                # V2.24: keep the Proof ID printed on a builder proof when the filename has none and it is unused.
+                if c.form_id and not matches and c.form_id not in ids and not historical:c.id=c.form_id
                 c.historical=historical
                 c.issue='Confirm customer approval, item, classification and actual label size before publishing'
                 if age_status(c.date)!='current':c.status='Renewal required';c.issue=renewal_warning(c.date)
@@ -621,6 +624,11 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
             from customer_control import desktop
             desktop(win,book.get(),root.get())
         ttk.Button(tools,text='Customer control',command=control).pack(side='right',padx=4)
+        def holds():
+            # V2.24: proofs sent from the Label Spec Builder, waiting for customer approval
+            from handoff_gui import desktop as hold_window
+            hold_window(win,book.get(),root.get(),on_publish=on_publish)
+        ttk.Button(tools,text='Proofs on hold',command=holds).pack(side='right',padx=4)
     monitor_text=tk.StringVar(value='Monitor starting…'); ttk.Label(frame,textvariable=monitor_text,foreground='#156082',font=('Segoe UI',10,'bold')).pack(anchor='w')
     msg=tk.StringVar(value='Ready'); summary=tk.StringVar(value='Ready to check for new PDFs.')
     def concise_message(*_):

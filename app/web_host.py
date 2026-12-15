@@ -145,7 +145,7 @@ def proof_details(p,management=False):
 class Server(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self,address,cache,allowed,management=None):
-        self.cache=cache;self.allowed=allowed;self.management=management;self.label_specs=True;self.slots=threading.BoundedSemaphore(12);self.tls_context=None;super().__init__(address,Handler)
+        self.cache=cache;self.allowed=allowed;self.management=management;self.label_specs=True;self.proof_handoff=True;self.slots=threading.BoundedSemaphore(12);self.tls_context=None;super().__init__(address,Handler)
     def verify_request(self,request,address):
         peer=ipaddress.IPv4Address(address[0]);return peer.is_loopback or any(peer in n for n in self.allowed)
     def process_request(self,request,address):
@@ -214,7 +214,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path=='/label-spec':
             body,csp=ls.builder_page();return self.emit(200,body,'text/html; charset=utf-8',csp=csp)
         if u.path=='/label_spec_bridge.js':return self.emit(200,ls.BRIDGE.read_bytes(),'text/javascript; charset=utf-8')
-        if u.path=='/label-spec/proof-template.json':return self.emit(200,json.dumps({'available':ls.TEMPLATE.is_file(),'fields':list(ls.TEMPLATE_FIELDS)}),'application/json')
+        if u.path=='/label-spec/proof-template.json':return self.emit(200,json.dumps({'available':ls.TEMPLATE.is_file(),'fields':list(ls.TEMPLATE_FIELDS),'handoff':bool(self.server.proof_handoff and ls.TEMPLATE.is_file())}),'application/json')
+        if u.path.startswith(self.LIBRARY_API) or u.path.startswith(self.JOBS_API):return self.handoff_get(u)
         if not self.server.label_specs:return self.emit(404,'Shared label specs are turned off on this host.')
         root=self.server.cache.root
         if u.path==self.SPEC_API:
@@ -229,6 +230,58 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:return self.emit(404,'Spec not found.')
             return self.emit(200,text,'application/json; charset=utf-8',headers={'X-Modified-Ms':str(mod)})
         return self.emit(404,'Not found')
+    # V2.24 handoff: the builder sends finished proofs to the library and asks about them.
+    # Proofs go on hold in <proof root>/_Proofs_On_Hold; only an administrator can publish them.
+    LIBRARY_API='/label-spec/api/library'
+    JOBS_API='/label-spec/api/jobs'
+    def handoff_get(self,u):
+        import proof_handoff as ph
+        from urllib.parse import unquote
+        if not self.server.proof_handoff:return self.emit(404,'Sending proofs to the library is turned off on this host.')
+        try:lib,_=self.server.cache.snapshot()
+        except Exception:return self.emit(503,'Registry unavailable.')
+        root=self.server.cache.root
+        if u.path==self.LIBRARY_API:
+            q=parse_qs(u.query,max_num_fields=4);v=lambda k:q.get(k,[''])[0][:200]
+            return self.emit(200,json.dumps({'proofs':ph.library_matches(lib,v('item'),v('customer'))}),'application/json')
+        if u.path.startswith(self.LIBRARY_API+'/'):
+            pid=unquote(u.path[len(self.LIBRARY_API)+1:]).upper()
+            if not ID_RE.fullmatch(pid):return self.emit(400,'Invalid Proof ID.')
+            try:return self.emit(200,json.dumps(ph.record_details(lib,root,pid)),'application/json')
+            except LookupError as exc:return self.emit(404,str(exc))
+        if u.path.startswith(self.JOBS_API+'/'):
+            pid=unquote(u.path[len(self.JOBS_API)+1:]).upper()
+            try:return self.emit(200,json.dumps(ph.public_status(ph.get(root,pid))),'application/json')
+            except LookupError:return self.emit(404,'No proof job with that Proof ID.')
+            except (ValueError,OSError):return self.emit(400,'Invalid Proof ID.')
+        return self.emit(404,'Not found')
+    def handoff_post(self):
+        """Builder sends a proof: fill the template, put it on hold, return the job and the PDF."""
+        import proof_handoff as ph,label_specs as ls,base64,binascii
+        if not self.server.proof_handoff:return self.emit(404,'Sending proofs to the library is turned off on this host.')
+        host=self.headers.get('Host','');origin=self.headers.get('Origin','')
+        if not host or origin not in ('http://'+host,'https://'+host):return self.emit(403,'Invalid request origin.')
+        if not ls.TEMPLATE.is_file():return self.emit(404,'Proof Template is not installed on this host.')
+        try:
+            length=int(self.headers.get('Content-Length','0'))
+            if self.headers.get_content_type()!='application/json' or not 0<length<=5*1024*1024:return self.emit(400,'Send the proof as JSON.')
+            data=json.loads(self.rfile.read(length).decode('utf-8'))
+            if not isinstance(data,dict) or not isinstance(data.get('fields'),dict):raise ValueError('Send the proof fields as an object.')
+            png=data.get('label_png') or ''
+            try:png=base64.b64decode(png.split(',',1)[-1],validate=True) if isinstance(png,str) and png else b''
+            except (binascii.Error,ValueError):raise ValueError('Label preview is not valid base64.')
+            spec=str(data.get('spec_name') or '')
+            if spec:
+                try:spec=ls.safe_name(spec)
+                except ValueError:spec=''
+            job,pdf=ph.submit(self.server.cache.book,self.server.cache.root,data['fields'],job_id=str(data.get('job') or '')[:24],
+                              spec_name=spec,epc_hex=str(data.get('epc_hex') or ''),label_png=png,sender=self.client_address[0])
+        except (ValueError,UnicodeDecodeError) as exc:return self.emit(400,str(exc) or 'Invalid proof.')
+        except OSError:return self.emit(503,'Could not write to the proofs on hold folder.')
+        except Exception:return self.emit(500,'Could not make the proof.')
+        if self.server.management:self.server.management.wake.set()
+        body={'job':ph.public_status(job),'pdf':base64.b64encode(pdf).decode('ascii'),'file':f"{job['customer']} - {job['id']} proof.pdf"}
+        return self.emit(200,json.dumps(body),'application/json')
     def label_spec_write(self,method):
         import label_specs as ls
         from urllib.parse import unquote
@@ -311,6 +364,16 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/manage/age-report.csv':
                 lib,_=m.cache.snapshot()
                 return self.emit(200,csv_report(lib.records),'text/csv; charset=utf-8',headers={'Content-Disposition':'attachment; filename=Artwork_Age_Review.csv'})
+            if u.path=='/manage/holding':
+                from hosted_management import holding_page
+                return self.management_html(200,holding_page(m,session))
+            if u.path=='/manage/holding/pdf':
+                import proof_handoff as ph
+                pid=parse_qs(u.query,max_num_fields=2).get('id',[''])[0]
+                job=ph.get(m.cache.root,pid)
+                data=ph.proof_path(m.cache.root,job['id']).read_bytes()
+                if len(data)>MAX_PDF:return self.emit(413,'PDF exceeds browser host limit.')
+                return self.emit(200,data,'application/pdf',pdf=True)
             candidate=parse_qs(u.query,max_num_fields=2).get('t',[''])[0]
             if u.path=='/manage/review':
                 with m.lock:values=dict(session.get('drafts',{}).get(candidate,{}))
@@ -322,13 +385,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not data.startswith(b'%PDF-') or hashlib.sha256(data).hexdigest()!=c.sha:return self.emit(409,'PDF changed; scan again.')
                 return self.emit(200,data,'application/pdf',pdf=True)
             return self.emit(404,'Not found')
-        except (ValueError,OSError) as exc:return self.management_html(409,shell('<p>Pending proof unavailable. Refresh the queue.</p><a href="/manage">Back to queue</a>'))
+        except (ValueError,OSError,LookupError) as exc:return self.management_html(409,shell('<p>Pending proof unavailable. Refresh the queue.</p><a href="/manage">Back to queue</a>'))
     def do_POST(self):
         from hosted_management import MAX_BODY,login_page,queue_page,confirmation_page,shell,E
         import secrets,hmac
         m=self.server.management
         if self.path=='/label-spec/proof-template.pdf':
             try:return self.proof_template_post()
+            except (BrokenPipeError,ConnectionResetError,TimeoutError):return
+        if self.path==self.JOBS_API:
+            try:return self.handoff_post()
             except (BrokenPipeError,ConnectionResetError,TimeoutError):return
         if not m or not self.path.startswith('/manage/'):return self.emit(405,'Read-only host. Use administrator desktop to publish.')
         if self.headers.get('Host')!=self.management_origin().split('://',1)[1] or self.headers.get('Origin')!=self.management_origin():return self.emit(403,'Invalid request origin.')
@@ -361,6 +427,20 @@ class Handler(BaseHTTPRequestHandler):
                     record_existing_approval(m.cache.book,m.cache.root,data.get('pid',''),data.get('sha',''),data.get('approval_date',''),data.get('approval_reference',''));m.cache.invalidate();message='Existing approval documented. PDF and modification date unchanged.'
                 else:return self.emit(404,'Not found')
                 lib,_=m.cache.snapshot();return self.management_html(200,web_page(lib,read_state(m.cache.book),session['csrf'],message=message))
+            if self.path in ('/manage/holding/release','/manage/holding/cancel'):
+                from hosted_management import holding_page
+                pid=data.get('id','')
+                try:
+                    if self.path.endswith('/cancel'):
+                        __import__('proof_handoff').cancel(m.cache.root,pid,data.get('reason',''),by='Proof Management')
+                        return self.management_html(200,holding_page(m,session,f'{pid} taken off hold. Its files stay in the proofs on hold folder.'))
+                    if data.get('confirmed')!='yes':raise ValueError('Tick the box to confirm the customer approved this exact proof.')
+                    job,notes=m.release(pid,approval_date=data.get('approval_date',''),approval_reference=data.get('approval_reference',''),
+                                        approved_by=data.get('approved_by',''),confirmed=True,by='Proof Management')
+                except (ValueError,OSError,RuntimeError,LookupError,PermissionError) as exc:
+                    return self.management_html(409,holding_page(m,session,error=f'{pid}: {exc}'))
+                rep=job['published'].get('replaced')
+                return self.management_html(200,holding_page(m,session,f'Published {pid}'+(f', replacing {rep} (old PDF archived)' if rep else ' as a new item')+'. QA can use it now. '+' '.join(notes)))
             if self.path=='/manage/recovery':return self.emit(410,'Historical recovery is disabled. Removed duplicates remain excluded.')
             if self.path=='/manage/scan':m.wake.set();return self.management_html(200,queue_page(m,session,'Check requested. Refresh the queue shortly.'))
             if self.path=='/manage/preview':
@@ -451,11 +531,14 @@ def main():
     server=Server((str(address),port),cache,allowed,management)
     # Set "label_specs_shared": false in Host_Configuration.json to keep the host fully read-only.
     server.label_specs=cfg.get('label_specs_shared',True) is not False
+    # Set "proof_handoff": false to stop the builder sending proofs to <proof root>\_Proofs_On_Hold.
+    server.proof_handoff=cfg.get('proof_handoff',True) is not False
     if cert:
         context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2;context.load_cert_chain(cert,key);server.tls_context=context
     url=f'{"https" if cert else "http"}://{address}:{port}/'
     print(f'Browser lookup: {url} | {len(lib.records)} master records | {mode}',flush=True)
     print(f'Label Spec Builder: {url}label-spec | shared specs '+(f'saved in {root / "_Label_Specs"}' if server.label_specs else 'turned off'),flush=True)
+    print('Proofs sent from the builder: '+(f'held in {root / "_Proofs_On_Hold"} until approved' if server.proof_handoff else 'turned off'),flush=True)
     worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
     try:
         check_listener(address,port,bool(cert))

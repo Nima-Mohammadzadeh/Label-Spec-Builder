@@ -6,6 +6,10 @@
  *     fillable Proof Template, so Acrobat can fill the proof in one step (Prepare Form > Import Data).
  *  3. When the page is served by the Proof Library host, Save spec writes to the host's shared
  *     _Label_Specs folder, so every encoding-room PC sees the same specs without picking a folder.
+ *  4. (V2.24) A "Proof Library" section on the proof sheet: the extra proof details (printer settings,
+ *     Replaces Proof ID, production notes), a check of what the proof is still missing, and
+ *     "Send to Proof Library", which puts the finished proof on hold in the library until the
+ *     customer approves it. The builder then shows what the library did with it.
  */
 (() => {
   "use strict";
@@ -36,6 +40,8 @@
     const p = new URLSearchParams(raw);
     if (p.get("pl") !== "1") return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    /* Proof Library links to the spec a held proof was made from */
+    if (p.get("open")) { pendingOpen = p.get("open"); if (hostReady) openPending(); return; }
     /* keep anything unsaved on this computer before starting the new spec */
     let kept = false;
     try { if (isDirty()) kept = saveJob(true); } catch (e) {}
@@ -50,6 +56,8 @@
       else s.fields.item = item;
     }
     if (v("ref")) s.fields.ref = v("ref");
+    /* started from a proof in the library: the new proof replaces it */
+    s.pl = { replaces: /^PF-[0-9A-F]{16}$/i.test(v("proof")) ? v("proof").toUpperCase() : "" };
     const sz = parseSize(v("size"));
     let note = "";
     if (sz) {
@@ -64,6 +72,7 @@
     savedSnap = null;
     refreshSaveState();
     flash(`Started a new spec from proof ${v("proof") || "details"}.${note}${kept ? " Your previous unsaved spec was saved on this computer." : ""}`);
+    if (s.pl.replaces) loadReplaced(s.pl.replaces, true);
   }
 
   /* ---------- 2. proof template data (XFDF for the fillable Proof Template) ---------- */
@@ -88,8 +97,18 @@
       "Starting Serial": L.startingSerial || "",
       "Item Type": L.upc && L.productNumberType ? "UPC" : (L.itemNumber || L.upc ? "Non-UPC" : ""),
       "Approved By": ($("apname") && $("apname").value.trim()) || "",
-      "Approval Date": usDate($("apdate") && $("apdate").value)
+      "Approval Date": usDate($("apdate") && $("apdate").value),
+      ...plFields(L)
     };
+  }
+  /* V2.24: the proof details that the label layout itself does not hold */
+  function plFields(L) {
+    const val = id => ($(id) && $(id).value.trim()) || "";
+    const out = {};
+    for (const [name, id] of PL_INPUTS) if (val(id)) out[name] = val(id);
+    if (val("pl-type")) out["Item Type"] = val("pl-type");
+    if (L && L.notes) out["Production Notes"] = L.notes;
+    return out;
   }
   function xfdf(fields) {
     const body = Object.entries(fields).filter(([, v]) => v !== "").map(([k, v]) => `    <field name="${xml(k)}"><value>${xml(v)}</value></field>`).join("\n");
@@ -233,20 +252,261 @@
     a.style.textDecoration = "none"; a.style.color = "var(--ink)";
     bar.insertBefore(a, bar.firstChild);
   }
+  let pendingOpen = "", hostReady = false;
+  function openPending() {
+    const name = pendingOpen; pendingOpen = "";
+    if (!name) return;
+    const j = FJOBS.find(x => x.file === name);
+    if (j) openFolderSpec(j); else flash(`Couldn't find the spec ${name} in the shared Label Specs.`);
+  }
   async function hostSetup() {
-    if (!onHost) return;
+    if (!onHost) { enableHandoff(false); return; }
     addHomeLink();
     addFilledTemplateButton();
     try {
+      const r = await fetch("/label-spec/proof-template.json", { cache: "no-store" });
+      enableHandoff(r.ok && !!(await r.json()).handoff);
+    } catch (e) { enableHandoff(false); }
+    try {
       const r = await fetch(API + "?probe=1", { cache: "no-store" });
-      if (!r.ok) return;
-      const j = await r.json();
-      if (j && j.app === APP) await installHost(j.folder);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.app === APP) await installHost(j.folder);
+      }
+    } catch (e) {}
+    hostReady = true;
+    openPending();
+  }
+
+  /* ---------- 4. Proof Library: extra proof details, completeness and sending ---------- */
+  const JOBS_API = "/label-spec/api/jobs", LIB_API = "/label-spec/api/library";
+  /* [template field, input id, label, hint] */
+  const PL_INPUTS = [
+    ["Replaces Proof ID", "pl-replaces", "Replaces Proof ID", "PF-... of the proof this one updates. Blank for a new item."],
+    ["Font Type and Size", "pl-font", "Font type and size", "e.g. Arial 8 pt"],
+    ["Print", "pl-print", "Print", "e.g. Thermal transfer, 1 color"],
+    ["Printer Speed", "pl-speed", "Printer speed", "e.g. 4 ips"],
+    ["Printer Darkness", "pl-dark", "Printer darkness", "e.g. 18"],
+    ["Rewind Orientation", "pl-rewind", "Rewind orientation", "e.g. Out, top first"],
+    ["Approval Reference", "pl-apref", "Approval email / ticket", "Only if the customer already approved"]
+  ];
+  /* Same lists as app/proof_handoff.py: CORE blocks sending, COMPLETE is what a finished proof shows. */
+  const CORE = ["Customer", "UPC or Item Number", "Label Size", "Item Type"];
+  const COMPLETE = ["Customer", "Part Description", "UPC or Item Number", "Label Size", "Item Type", "Inlay", "Encoding Scheme",
+    "Barcode Type", "Human Readable", "Font Type and Size", "Print", "Printer Speed", "Printer Darkness", "Starting Serial", "Rewind Orientation"];
+  const CARRY = { "Font Type and Size": "pl-font", "Print": "pl-print", "Printer Speed": "pl-speed", "Printer Darkness": "pl-dark", "Rewind Orientation": "pl-rewind" };
+  let plJob = "", plSending = false, plLast = null;
+
+  function readPL() {
+    const o = { job: plJob };
+    for (const [, id] of PL_INPUTS) o[id.slice(3)] = $(id) ? $(id).value.trim() : "";
+    o.type = $("pl-type") ? $("pl-type").value : "";
+    return o;
+  }
+  function writePL(o) {
+    o = o && typeof o === "object" ? o : {};
+    plJob = /^PF-[0-9A-F]{16}$/.test(o.job || "") ? o.job : "";
+    for (const [, id] of PL_INPUTS) if ($(id)) $(id).value = String(o[id.slice(3)] || "");
+    if ($("pl-type")) $("pl-type").value = ["UPC", "Non-UPC"].includes(o.type) ? o.type : "";
+    plLast = null;
+    showStatus(null);
+    checkLibrary();
+    if (plJob) refreshStatus();
+  }
+  /* The spec file keeps these details next to the label, so a saved spec reopens with them. */
+  function wrapState() {
+    const get = window.getState, set = window.setState;
+    window.getState = function () { const s = get.apply(this, arguments); s.pl = readPL(); return s; };
+    window.setState = function (s) { const r = set.apply(this, arguments); writePL(s && s.pl); return r; };
+  }
+  function restoreDraftPL() {
+    try { const d = JSON.parse(localStorage.getItem("lsb.draft.v1") || "null"); if (d && d.state && d.state.pl) writePL(d.state.pl); } catch (e) {}
+  }
+
+  function addLibrarySection() {
+    const panel = $("proofpanel");
+    if (!panel || $("pl-lib")) return;
+    const sec = document.createElement("div");
+    sec.className = "psec"; sec.id = "pl-lib";
+    const inputs = PL_INPUTS.map(([, id, label, hint]) =>
+      `<div><label for="${id}">${esc(label)}</label><input id="${id}" type="text" autocomplete="off" maxlength="200" placeholder="${esc(hint)}"></div>`).join("");
+    sec.innerHTML = `<h3>Proof Library</h3>
+      <div class="hint">Everything here is printed on the proof. Printer settings are copied from the proof being replaced when you leave them blank. Notes from step 2 print as Production Notes.</div>
+      <div id="pl-fields" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px;margin-top:10px">
+        ${inputs}<div><label for="pl-type">Item type</label><select id="pl-type"><option value="">Work it out from the item</option><option>UPC</option><option>Non-UPC</option></select></div>
+      </div>
+      <div style="margin-top:8px"><button type="button" class="btn" id="pl-find">Find the current proof for this item</button> <span id="pl-matches"></span></div>
+      <div class="hint" id="pl-missing" style="margin-top:10px"></div>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn primary" id="pl-send" disabled>Send to Proof Library</button>
+        <span class="hint" id="pl-status" role="status" style="margin:0"></span></div>`;
+    const before = $("msg");
+    panel.insertBefore(sec, before || null);
+    for (const [, id] of PL_INPUTS) $(id).addEventListener("change", () => { if (id === "pl-replaces") onReplacesChanged(); render(); });
+    $("pl-type").addEventListener("change", () => render());
+    $("pl-send").addEventListener("click", sendToLibrary);
+    $("pl-find").addEventListener("click", findCurrent);
+    $("pl-find").disabled = true;
+    wrapState();
+    restoreDraftPL();
+    /* keep the missing-information list current as the label changes */
+    const origAfter = window.afterRender;
+    if (typeof origAfter === "function") window.afterRender = function () { const r = origAfter.apply(this, arguments); checkLibrary(); return r; };
+    checkLibrary();
+  }
+
+  let pendingReplaces = "";
+  /* Called once the host says whether it accepts proofs. */
+  function enableHandoff(on) {
+    const sec = $("pl-lib");
+    if (!sec) return;
+    sec.dataset.handoff = on ? "1" : "";
+    $("pl-send").disabled = !on; $("pl-find").disabled = !on;
+    if (!on) {
+      $("pl-status").textContent = onHost ? "Sending proofs to the library is turned off on this host."
+        : "Open the Label Spec Builder from the Proof Library host (top menu) to send proofs to the library.";
+      return;
+    }
+    if (pendingReplaces) { const p = pendingReplaces; pendingReplaces = ""; loadReplaced(p, true); }
+    if (plJob) refreshStatus();
+  }
+  function missingFields() {
+    if (!lastSpec) return { core: CORE.slice(), rest: [] };
+    const f = templateFields(lastSpec);
+    const miss = COMPLETE.filter(k => !String(f[k] || "").trim());
+    const core = miss.filter(k => CORE.includes(k)), rest = miss.filter(k => !CORE.includes(k));
+    /* the builder's own review: red items must be fixed, open questions can wait for the customer */
+    const sb = $("statusbar");
+    if (sb && sb.classList.contains("bad")) core.push(`the ${sb.textContent.replace(/ for review$/, "")} marked for review in Review`);
+    if (Array.isArray(lastSpec.waitingOn) && lastSpec.waitingOn.length) rest.push("answers for " + lastSpec.waitingOn.join(", "));
+    return { core, rest };
+  }
+  function checkLibrary() {
+    const box = $("pl-missing");
+    if (!box) return;
+    const m = missingFields();
+    box.className = "hint " + (m.core.length ? "bad" : m.rest.length ? "" : "okc");
+    box.textContent = m.core.length ? `Needed before it can go to the library: ${m.core.join(", ")}.`
+      : m.rest.length ? `Still missing on the proof: ${m.rest.join(", ")}. You can send it now and fill these in later, or fill them in first.`
+      : "Everything the proof needs is filled in.";
+  }
+
+  async function findCurrent() {
+    render();
+    const f = templateFields(lastSpec), box = $("pl-matches");
+    const item = f["UPC or Item Number"], customer = f["Customer"];
+    if (!item && !customer) { box.textContent = "Enter the customer and item first."; return; }
+    box.textContent = "Looking in the Proof Library...";
+    try {
+      const r = await fetch(LIB_API + "?" + new URLSearchParams({ item, customer }), { cache: "no-store" });
+      if (!r.ok) throw new Error(await r.text());
+      const list = (await r.json()).proofs || [];
+      if (!list.length) { box.textContent = "No current proof for this item, so this is a new item. Leave Replaces Proof ID blank."; return; }
+      box.innerHTML = "";
+      for (const p of list) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn"; b.style.margin = "4px 6px 0 0";
+        b.textContent = `Replaces ${p.id} · ${p.customer} · ${p.item} · ${p.size}${p.date ? " · " + p.date : ""}`;
+        b.addEventListener("click", () => { $("pl-replaces").value = p.id; box.textContent = ""; onReplacesChanged(); render(); });
+        box.appendChild(b);
+      }
+      const n = document.createElement("button");
+      n.type = "button"; n.className = "btn"; n.textContent = "New item (replaces nothing)";
+      n.addEventListener("click", () => { $("pl-replaces").value = ""; box.textContent = ""; render(); });
+      box.appendChild(n);
+    } catch (e) { box.textContent = "Couldn't reach the Proof Library."; }
+  }
+  function onReplacesChanged() {
+    const v = $("pl-replaces").value.trim().toUpperCase();
+    $("pl-replaces").value = v;
+    if (/^PF-[0-9A-F]{16}$/.test(v)) loadReplaced(v, false);
+  }
+  /* The library sends back the proof being replaced: its type and printer settings fill the blanks. */
+  async function loadReplaced(pid, quiet) {
+    if (!$("pl-lib") || !$("pl-lib").dataset.handoff) { pendingReplaces = pid; return; }
+    try {
+      const r = await fetch(LIB_API + "/" + encodeURIComponent(pid), { cache: "no-store" });
+      if (!r.ok) { if (!quiet) $("pl-matches").textContent = await r.text(); return; }
+      const p = await r.json(), filled = [];
+      for (const [name, id] of Object.entries(CARRY)) {
+        const v = (p.settings || {})[name];
+        if (v && !$(id).value.trim()) { $(id).value = v; filled.push(name.toLowerCase()); }
+      }
+      if (!$("pl-type").value && p.type) $("pl-type").value = p.type;
+      $("pl-matches").textContent = `Replaces ${p.id} (${p.customer}, ${p.item}, ${p.size}).` + (filled.length ? ` Copied ${filled.join(", ")} from it.` : "");
+      render();
     } catch (e) {}
   }
 
-  window.ProofLibraryBridge = { parseSize, templateFields, xfdf, HOST_DIR };
+  function showStatus(j) {
+    const box = $("pl-status");
+    if (!box) return;
+    plLast = j;
+    if (!j) { box.textContent = plJob ? `Sent to the Proof Library as ${plJob}.` : ""; box.className = "hint"; $("pl-send").textContent = "Send to Proof Library"; return; }
+    let t = "", cls = "hint";
+    if (j.status === "holding") {
+      t = `${j.id} is on hold in the Proof Library, waiting for customer approval (version ${j.version}, sent ${j.updated_at}). QA can't see it yet. Sending again updates this proof and keeps its Proof ID.`;
+      $("pl-send").textContent = "Send updated proof";
+    } else if (j.status === "published") {
+      const p = j.published || {};
+      t = `${j.id} was approved and published on ${p.at}${p.replaced ? `, replacing ${p.replaced}` : ""}. QA uses it now. Sending again makes a new proof that replaces ${j.id}.`;
+      cls = "hint okc"; $("pl-send").textContent = "Send as a new proof";
+    } else if (j.status === "cancelled") {
+      t = `${j.id} was taken off hold${(j.cancelled || {}).reason ? ": " + j.cancelled.reason : ""}. Sending again makes a new proof.`;
+      $("pl-send").textContent = "Send as a new proof";
+    }
+    box.textContent = t; box.className = cls;
+  }
+  async function refreshStatus() {
+    const pid = plJob;
+    if (!pid || !$("pl-lib") || !$("pl-lib").dataset.handoff) return;
+    try {
+      const r = await fetch(JOBS_API + "/" + encodeURIComponent(pid), { cache: "no-store" });
+      if (!r.ok || pid !== plJob) return;
+      const j = await r.json();
+      /* once published, the next version replaces the proof that was just published */
+      if (j.status === "published" && $("pl-replaces").value !== j.id) $("pl-replaces").value = j.id;
+      showStatus(j);
+    } catch (e) {}
+  }
+
+  async function sendToLibrary() {
+    if (plSending) return;
+    render();
+    const m = missingFields();
+    if (m.core.length) { checkLibrary(); flash(`Not sent yet. Still needed: ${m.core.join(", ")}.`); return; }
+    plSending = true; $("pl-send").disabled = true;
+    const box = $("pl-status"); box.className = "hint"; box.textContent = "Making the proof and sending it to the Proof Library...";
+    try {
+      /* save the spec on the host first, so the library can link back to it */
+      if (DIR && DIR.proofLibraryHost && dirOK) { try { await saveSpec(); } catch (e) {} }
+      const L = lastSpec;
+      const job = plLast && plLast.status !== "holding" ? "" : plJob;
+      const body = { fields: templateFields(L), epc_hex: L.encoding ? L.encoding.firstHex : "", label_png: await labelPng(),
+        job, spec_name: (typeof curFile === "string" && curFile) || "" };
+      const r = await fetch(JOBS_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(await r.text());
+      const j = await r.json();
+      plJob = j.job.id;
+      /* the customer copy: the same PDF that is on hold */
+      const bin = atob(j.pdf), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = document.createElement("a");
+      a.href = href; a.download = safeName(j.file.replace(/\.pdf$/i, "")) + ".pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 4000);
+      render();
+      if (DIR && DIR.proofLibraryHost && dirOK) { try { await saveSpec(); } catch (e) {} }
+      showStatus(j.job);
+      flash(`Proof ${plJob} is on hold in the Proof Library and downloaded for the customer. When they approve it, publish it from Proofs on hold.`);
+    } catch (e) {
+      box.className = "hint bad"; box.textContent = "Not sent: " + (e && e.message ? e.message : "couldn't reach the Proof Library.");
+    } finally { plSending = false; $("pl-send").disabled = false; }
+  }
+  setInterval(() => { if (plJob && $("proofpanel") && !$("proofpanel").hidden) refreshStatus(); }, 30000);
+
+  window.ProofLibraryBridge = { parseSize, templateFields, xfdf, HOST_DIR, missingFields, readPL, writePL };
   addTemplateButton();
+  addLibrarySection();
   prefillFromHash();
   window.addEventListener("hashchange", prefillFromHash);
   hostSetup();
