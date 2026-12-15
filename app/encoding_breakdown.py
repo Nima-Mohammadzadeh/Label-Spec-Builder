@@ -24,7 +24,7 @@ SGTIN_FILTERS = {0: 'All others', 1: 'Point of sale (POS) item', 2: 'Full case f
                  4: 'Inner pack trade item', 5: 'Reserved', 6: 'Unit load', 7: 'Unit inside trade item / component'}
 DOD_FILTERS = {0: 'Pallet', 1: 'Case', 2: 'Unit pack'}
 SERIAL_SCHEMES = {'SGTIN-96', 'GRAI-96', 'USDOD-96'}
-BINARY_MAX = 44
+BINARY_MAX = 64
 
 
 def _short(bits):

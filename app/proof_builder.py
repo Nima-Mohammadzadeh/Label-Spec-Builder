@@ -3,7 +3,7 @@
 build_proof(values, out, label_image=None, scan_images=(), encoding=None)
   values      {field name: text}, e.g. {'Customer': 'Acme Foods', 'Label Size': '4 x 2 in'}
   label_image JPEG, PNG or PDF of the label snippet (page 1)
-  scan_images up to two JPEG / PNG / PDF photos (page 2)
+  scan_images kept for compatibility; the current template has no photo boxes on page 2
   encoding    inputs for encoding_breakdown.breakdown() (EPC hex, or UPC + serial)
 The result stays a fillable PDF: Proof Library reads its fields, and the team
 or the customer can still edit it in Acrobat. Uses only the bundled pypdf.

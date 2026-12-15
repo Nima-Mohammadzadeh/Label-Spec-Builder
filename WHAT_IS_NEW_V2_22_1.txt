@@ -5,12 +5,12 @@ Includes everything in V2.22.0 (see WHAT_IS_NEW_V2_22.txt).
 1. New two-page Printing & Encoding Proof (templates\Proof_Template.pdf)
    Page 1: label snippet, job details, print & encoding specifications and
    customer approval with signature. Page 2: Encoding Breakdown with the EPC,
-   tag URI, bit map, bit-field table, first five tags and scanning photos.
+   tag URI, bit map, bit-field table and first five tags.
    It stays a fillable PDF. Guide: docs\PROOF_TEMPLATE.md
 
 2. Proof Builder (Launcher > Proof builder)
    Enter the job, paste an EPC or encode from a UPC / identifier, pick the
-   label snippet and photos, and save a finished proof PDF.
+   label snippet, and save a finished proof PDF.
    Encoding uses the EPC engine (app\epc_engine.py): SGTIN-96, SSCC-96,
    USDOD-96, GRAI-96, GRAI-170, GIAI-96, GIAI-202.
 

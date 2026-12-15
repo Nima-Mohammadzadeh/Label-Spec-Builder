@@ -2,7 +2,7 @@
 
 Two landscape Letter pages:
   1. Proof: label snippet, job details, print & encoding specifications, customer approval.
-  2. Encoding Breakdown: EPC, bit-field table, sample tag sequence, scanning photos.
+  2. Encoding Breakdown: EPC, bit map, bit-field table, sample tag sequence.
 Field names are what Proof Library reads (app/proof_info.py FORM_FIELDS) and what
 app/proof_builder.py fills. Do not rename them.
 
@@ -142,7 +142,7 @@ def build_pages():
     field('Breakdown Scheme', W - M - 250, H - 46, 250, h=18, size=12, font='Helvetica-Bold', color=white,
           fill=HexColor('#1d4459'), tip='Encoding scheme, e.g. SGTIN-96')
     top = H - 92
-    tx, tw = M, 470
+    tx, tw = M, W - 2 * M
     section(c, tx, top, tw, 'EPC (first tag)')
     field('Breakdown EPC', tx, top - 32, tw, h=20, size=14, font='Courier-Bold', tip='EPC in hexadecimal')
     stacked('Tag URI', 'Breakdown URI', tx, top - 70, tw * 0.62, size=8)
@@ -154,7 +154,7 @@ def build_pages():
 
     ty = top - 130
     section(c, tx, ty, tw, 'Bit Fields')
-    cols = [('Field', 88), ('Bits', 30), ('Binary', 168), ('Value', 70), ('Meaning', tw - 356 - 8)]
+    cols = [('Field', 110), ('Bits', 34), ('Binary', 290), ('Value', 120), ('Meaning', tw - 554 - 8)]
     hx = tx; c.setFillColor(NAVY); c.rect(tx, ty - 24, tw, 14, stroke=0, fill=1); c.setFillColor(white); c.setFont('Helvetica-Bold', 7.5)
     for name, wcol in cols:
         c.drawString(hx + 4, ty - 20, name.upper()); hx += wcol + 2
@@ -164,10 +164,10 @@ def build_pages():
         if r % 2 == 0:
             c.setFillColor(HexColor('#f4f7f9')); c.rect(tx, ry - 2, tw, 18, stroke=0, fill=1); c.setFillColor(INK)
         hx = tx
-        for (name, wcol), font, size in zip(cols, ['Helvetica-Bold', 'Helvetica', 'Courier', 'Courier', 'Helvetica'], [8, 8, 6.5, 8, 7.5]):
+        for (name, wcol), font, size in zip(cols, ['Helvetica-Bold', 'Helvetica', 'Courier', 'Courier', 'Helvetica'], [8.5, 8.5, 7, 8.5, 8]):
             field(f'Enc {name} {r}', hx + 2, ry, wcol, h=14, size=size, font=font, fill=white if r % 2 else HexColor('#f4f7f9'))
             hx += wcol + 2
-        ry -= 18
+        ry -= 19
     ty = ry - 8
     section(c, tx, ty, tw, 'Sample Tag Sequence')
     c.setFont('Helvetica-Bold', 6.5); c.setFillColor(MUTED); c.drawString(tx, ty - 16, 'TAG'); c.drawString(tx + 30, ty - 16, 'SERIAL')
@@ -179,11 +179,6 @@ def build_pages():
         field(f'Seq EPC {r}', tx + 130, sy, tw - 130, h=13, size=8, font='Courier')
         sy -= 16
 
-    px = tx + tw + 18; pw = W - M - px
-    section(c, px, top, pw, 'Encoding & Scanning Confirmation')
-    ph = (top - 12 - 40 - 10) / 2
-    BUTTONS.append((1, 'Scan Photo 1', 'Click to add encoding / scanning photo', (px, top - 12 - ph, px + pw, top - 12)))
-    BUTTONS.append((1, 'Scan Photo 2', 'Click to add encoding / scanning photo', (px, 40, px + pw, 40 + ph)))
     footer(c, 2)
     c.showPage(); c.save()
     return buf.getvalue(), BITMAP

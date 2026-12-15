@@ -1,4 +1,4 @@
-"""Proof Builder window: enter the job, pick the label snippet and photos, and
+"""Proof Builder window: enter the job, pick the label snippet, and
 build a finished Printing & Encoding Proof PDF (see proof_builder.py)."""
 from __future__ import annotations
 import os, sys, subprocess
@@ -16,7 +16,7 @@ JOB = [('Proof ID', 'Proof ID'), ('Customer', 'Customer'), ('Part Description', 
 SPECS = [('Inlay', 'Inlay'), ('Barcode Type', 'Barcode Type'), ('Human Readable', 'Human Readable'),
          ('Font Type and Size', 'Font Type and Size'), ('Print', 'Print'), ('Printer Speed', 'Printer Speed'),
          ('Printer Darkness', 'Printer Darkness'), ('Rewind Orientation', 'Rewind Orientation')]
-IMAGES = [('label', 'Label snippet'), ('scan1', 'Scanning photo 1'), ('scan2', 'Scanning photo 2')]
+IMAGES = [('label', 'Label snippet')]
 TYPES = [('Pictures and PDF', '*.jpg *.jpeg *.png *.pdf'), ('All files', '*.*')]
 
 
@@ -32,7 +32,7 @@ class ProofBuilder:
         st.configure('Card.TLabelframe', background='white'); st.configure('Card.TLabelframe.Label', font=('Segoe UI', 10, 'bold'), foreground='#153a4f')
         head = tk.Frame(root, bg='#123b50', padx=20, pady=12); head.pack(fill='x')
         tk.Label(head, text='PROOF BUILDER', font=('Segoe UI', 18, 'bold'), fg='white', bg='#123b50').pack(anchor='w')
-        tk.Label(head, text='Fill in the job, add the label snippet and photos, then build the customer proof PDF.',
+        tk.Label(head, text='Fill in the job, add the label snippet, then build the customer proof PDF.',
                  font=('Segoe UI', 10), fg='#c5dce7', bg='#123b50').pack(anchor='w')
         body = tk.Frame(root, bg='#f2f5f8', padx=16, pady=12); body.pack(fill='both', expand=True)
         body.columnconfigure((0, 1, 2), weight=1, uniform='c')
@@ -59,7 +59,7 @@ class ProofBuilder:
         self.out = tk.Text(enc, height=9, width=36, font=('Consolas', 8), relief='flat', background='#f6f9fb', wrap='none')
         self.out.pack(fill='both', expand=True)
 
-        pics = ttk.LabelFrame(body, text='Pictures', padding=10); pics.grid(row=1, column=0, columnspan=3, sticky='ew', padx=4, pady=(10, 0))
+        pics = ttk.LabelFrame(body, text='Label snippet', padding=10); pics.grid(row=1, column=0, columnspan=3, sticky='ew', padx=4, pady=(10, 0))
         self.pics = {}
         for c, (k, label) in enumerate(IMAGES):
             self.pics[k] = tk.StringVar()
@@ -68,7 +68,7 @@ class ProofBuilder:
             ttk.Label(f, textvariable=self.pics[k], foreground='#536875', width=30).pack(anchor='w')
 
         foot = tk.Frame(root, bg='#f2f5f8', padx=20, pady=10); foot.pack(fill='x')
-        self.status = tk.StringVar(value='JPEG, PNG or PDF pictures. The proof stays fillable so the customer can approve and sign in Acrobat.')
+        self.status = tk.StringVar(value='Label snippet: JPEG, PNG or PDF. The proof stays fillable so the customer can approve and sign in Acrobat.')
         tk.Label(foot, textvariable=self.status, bg='#f2f5f8', fg='#536875').pack(side='left')
         ttk.Button(foot, text='Build proof PDF…', command=self.build).pack(side='right')
         ttk.Button(foot, text='Clear', command=self.clear).pack(side='right', padx=6)
@@ -122,7 +122,7 @@ class ProofBuilder:
             return
         try:
             path = proof_builder.build_proof(values, out, self.pics['label'].get() or None,
-                                             [p for p in (self.pics['scan1'].get(), self.pics['scan2'].get()) if p],
+                                             (),
                                              self.encoding())
         except Exception as exc:
             messagebox.showerror('Proof Builder', f'The proof was not built.\n\n{exc}', parent=self.root); return
