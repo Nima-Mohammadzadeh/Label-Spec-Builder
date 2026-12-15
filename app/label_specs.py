@@ -1,0 +1,137 @@
+"""V2.23 Label Spec Builder: bundled page plus shared spec storage on the host.
+
+The builder itself is a self-contained page (assets/label_spec_builder.html) with a
+small integration script (assets/label_spec_bridge.js). Desktop users open the file
+directly; the shared browser host serves it at /label-spec and stores saved specs as
+one .json file each in <proof root>/_Label_Specs, the same format the builder writes
+when someone picks a shared folder on their own PC. Specs are working documents for
+new labels; they never publish proofs or touch the registry workbook.
+"""
+from __future__ import annotations
+import base64, hashlib, json, os, re, shutil
+from datetime import datetime
+from pathlib import Path
+
+from branding import ASSETS
+
+APP_NAME = 'Label Spec Builder'
+BUILDER = ASSETS / 'label_spec_builder.html'
+BRIDGE = ASSETS / 'label_spec_bridge.js'
+FOLDER_NAME = '_Label_Specs'
+DELETED = '_Deleted'
+MAX_SPEC = 1024 * 1024
+MAX_LIST = 2000
+NAME_RE = re.compile(r'[\w][\w .()\-]{0,150}\.json', re.ASCII)
+SCRIPT_RE = re.compile(r'<script>(.*?)</script>', re.S)
+
+_page_cache = {}
+
+
+def builder_page():
+    """(html bytes, Content-Security-Policy) for the hosted builder.
+
+    The page keeps its own inline scripts, so they are allowed by hash only; anything
+    else must come from this host. Inline styles are allowed because the builder
+    positions label items with style attributes.
+    """
+    stat = BUILDER.stat()
+    key = (stat.st_mtime_ns, stat.st_size)
+    if _page_cache.get('key') != key:
+        text = BUILDER.read_text(encoding='utf-8')
+        hashes = ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode('utf-8')).digest()).decode() + "'"
+                          for s in SCRIPT_RE.findall(text))
+        csp = ("default-src 'none'; script-src 'self' " + hashes + "; style-src 'unsafe-inline'; "
+               "img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+        _page_cache.update(key=key, body=text.encode('utf-8'), csp=csp)
+    return _page_cache['body'], _page_cache['csp']
+
+
+def folder(root):
+    return Path(root) / FOLDER_NAME
+
+
+def safe_name(name):
+    name = str(name or '')
+    if not NAME_RE.fullmatch(name) or '..' in name:
+        raise ValueError('Invalid spec file name.')
+    return name
+
+
+def _mod_ms(path):
+    return int(path.stat().st_mtime * 1000)
+
+
+def validate(body):
+    if len(body) > MAX_SPEC:
+        raise ValueError('Spec is too large.')
+    try:
+        data = json.loads(body.decode('utf-8-sig'))
+    except (UnicodeDecodeError, ValueError):
+        raise ValueError('Spec is not valid JSON.') from None
+    if not isinstance(data, dict) or data.get('app') != APP_NAME:
+        raise ValueError('Not a Label Spec Builder spec.')
+    state = data.get('state')
+    if not isinstance(state, dict) or not isinstance(state.get('fields'), dict):
+        raise ValueError('Spec has no label fields.')
+    return data
+
+
+def list_specs(root):
+    """Newest first: [{'name','mod','text'}]. Unreadable or foreign files are skipped."""
+    base = folder(root)
+    if not base.is_dir():
+        return []
+    out = []
+    for path in base.glob('*.json'):
+        try:
+            if not path.is_file() or not NAME_RE.fullmatch(path.name) or path.stat().st_size > MAX_SPEC:
+                continue
+            raw = path.read_bytes()
+            validate(raw)
+            out.append({'name': path.name, 'mod': _mod_ms(path), 'text': raw.decode('utf-8-sig')})
+        except (OSError, ValueError):
+            continue
+    out.sort(key=lambda s: s['mod'], reverse=True)
+    return out[:MAX_LIST]
+
+
+def read_spec(root, name):
+    path = folder(root) / safe_name(name)
+    raw = path.read_bytes()
+    return raw.decode('utf-8-sig'), _mod_ms(path)
+
+
+def save_spec(root, name, body):
+    """Write atomically so a reader never sees half a spec. Returns modified time in ms."""
+    validate(body)
+    base = folder(root)
+    base.mkdir(parents=True, exist_ok=True)
+    path = base / safe_name(name)
+    tmp = base / f'.{path.name}.{os.getpid()}.tmp'
+    tmp.write_bytes(body)
+    os.replace(tmp, path)
+    return _mod_ms(path)
+
+
+def delete_spec(root, name):
+    """Move the spec to _Label_Specs/_Deleted so it can be recovered."""
+    path = folder(root) / safe_name(name)
+    if not path.is_file():
+        raise FileNotFoundError(name)
+    bin_ = folder(root) / DELETED
+    bin_.mkdir(exist_ok=True)
+    target = bin_ / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}_{path.name}"
+    shutil.move(str(path), str(target))
+    return target
+
+
+def prefill_link(p):
+    """Builder link that starts a new spec from a proof record."""
+    from urllib.parse import urlencode
+    args = {'pl': '1', 'customer': p.customer, 'item': p.item, 'size': p.size, 'type': p.classification, 'proof': p.id}
+    return '/label-spec#' + urlencode({k: v for k, v in args.items() if v})
+
+
+def builder_uri():
+    """file:// URI for opening the bundled builder on a desktop."""
+    return BUILDER.resolve().as_uri()

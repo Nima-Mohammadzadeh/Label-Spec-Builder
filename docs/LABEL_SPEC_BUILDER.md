@@ -1,0 +1,49 @@
+# Label Spec Builder (V2.23)
+
+The Label Spec Builder lays out a new RFID label and produces a proof sheet for
+the customer to approve. It is bundled with Proof Library as
+`app/assets/label_spec_builder.html`, plus a small integration script
+`app/assets/label_spec_bridge.js`.
+
+## Where to open it
+
+| From | How | Where specs are saved |
+| --- | --- | --- |
+| Shared browser host | Top menu **Label Spec Builder**, or `http://<host>:8765/label-spec` | On the host, in `<proof root>\_Label_Specs` (everyone sees them) |
+| Proof details page | **Start label spec** | Same as above; customer, item and size are filled in |
+| Launcher (desktop) | **Label Spec Builder** button | This PC only, unless you pick a shared folder in Saved specs (Edge or Chrome). Pick `Z:\Proofs\_Label_Specs` to share with the host. |
+
+Both places use the same spec file format, so a spec saved from a desktop into
+`Z:\Proofs\_Label_Specs` shows up on the host and the other way round.
+
+## Using it with the Proof Template
+
+1. Build the label in the builder and go to **Review and proof**.
+2. Press **Proof template data**. It downloads an `.xfdf` file.
+3. In Acrobat, open the fillable Proof Template, then
+   **Prepare Form > More > Import Data** and pick the file.
+
+The fields filled are: Customer, Part Description, UPC or Item Number, Label
+Size (`W x H in`, the format the app reads), PO, Inlay, Barcode Type, Encoding
+Scheme, Human Readable, Starting Serial, Item Type, Approved By and Approval
+Date. Fill the rest of the template (photos, printer settings, signature) by
+hand.
+
+## Starting from a proof
+
+`/label-spec#pl=1&customer=..&item=..&size=..&type=UPC&proof=PF-...`
+starts a new spec. If the open spec had unsaved changes, it is saved on this
+PC first. A size within 0.03 in of a standard size (L 1.764 x 0.718,
+Y 1.85 x 0.91, S 2.91 x 0.47, B 2.126 x 1.339, W 3 x 1) picks that size;
+anything else becomes a custom size. Sizes in mm or cm are converted.
+
+## Host storage and safety
+
+- One `.json` file per spec in `<proof root>\_Label_Specs`; writes are atomic.
+- Delete moves the file to `_Label_Specs\_Deleted\<time>_<name>.json`.
+- Saves are accepted only from the host's own page (same-origin check), only
+  as JSON from the Label Spec Builder, under 1 MB, with a plain file name.
+- Only PCs already allowed to reach the host (`allowed_clients`) can save.
+- Specs never publish proofs or change the registry workbook.
+- To turn shared saving off, add `"label_specs_shared": false` to
+  `Host_Configuration.json`. The builder still opens; specs then save on each PC.
