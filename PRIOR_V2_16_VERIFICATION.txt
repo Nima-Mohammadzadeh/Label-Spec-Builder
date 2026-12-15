@@ -1,0 +1,119 @@
+PROOF LIBRARY V2.16 — LOCAL VERIFICATION
+81 prior regression tests and 6 coverage tests passed in the full suite. All 8 final coverage tests independently passed, including hosted authorization and retired-revision protection.
+Desktop integrated admin, launcher and minimum layout smoke tests passed. No actual Windows or live Z: access.
+Bundled workbook unchanged: 51b91d27ba4e8335cd58864bab34ef72c3faf83dbf260457d58cc38f4fbd0dd7
+Python 3.10 grammar check passed.
+
+FULL REGRESSION:
+test_01_actual_master (test_release.ReleaseTests.test_01_actual_master) ... ok
+test_02_preserved_original_data (test_release.ReleaseTests.test_02_preserved_original_data) ... ok
+test_03_search_values_and_formulas (test_release.ReleaseTests.test_03_search_values_and_formulas) ... ok
+test_04_customer_search_and_filters (test_release.ReleaseTests.test_04_customer_search_and_filters) ... ok
+test_05_upc_and_leading_zero (test_release.ReleaseTests.test_05_upc_and_leading_zero) ... ok
+test_06_label_size (test_release.ReleaseTests.test_06_label_size) ... ok
+test_07_proof_id_and_multi_term (test_release.ReleaseTests.test_07_proof_id_and_multi_term) ... ok
+test_08_historical_paths (test_release.ReleaseTests.test_08_historical_paths) ... ok
+test_09_verified_pdf_open_target (test_release.ReleaseTests.test_09_verified_pdf_open_target) ... ok
+test_10_changed_or_missing_pdf_blocked (test_release.ReleaseTests.test_10_changed_or_missing_pdf_blocked) ... ok
+test_11_safe_historical_fallback (test_release.ReleaseTests.test_11_safe_historical_fallback) ... ok
+test_12_duplicate_id_and_unsafe_path (test_release.ReleaseTests.test_12_duplicate_id_and_unsafe_path) ... ok
+test_13_read_only_reload (test_release.ReleaseTests.test_13_read_only_reload) ... ok
+test_14_missing_workbook (test_release.ReleaseTests.test_14_missing_workbook) ... ok
+test_02_skip_master_and_historical (test_incremental.IncrementalTests.test_02_skip_master_and_historical) ... ok
+test_03_new_and_publish (test_incremental.IncrementalTests.test_03_new_and_publish) ... ok
+test_04_duplicates_and_conflicts (test_incremental.IncrementalTests.test_04_duplicates_and_conflicts) ... ok
+test_05_revision_and_word_and_invalid (test_incremental.IncrementalTests.test_05_revision_and_word_and_invalid) ... ok
+test_06_hints (test_incremental.IncrementalTests.test_06_hints) ... ok
+test_07_no_unreviewed_write (test_incremental.IncrementalTests.test_07_no_unreviewed_write) ... ok
+test_08_cancel (test_incremental.IncrementalTests.test_08_cancel) ... ok
+test_01_alert_once (test_monitor.MonitorTests.test_01_alert_once) ... ok
+test_02_conflicts_not_publish_alerts (test_monitor.MonitorTests.test_02_conflicts_not_publish_alerts) ... ok
+test_03_scope_and_version (test_monitor.MonitorTests.test_03_scope_and_version) ... ok
+test_04_report_signature_order_independent (test_monitor.MonitorTests.test_04_report_signature_order_independent) ... ok
+test_05_passive_real_discovery_read_only (test_monitor.MonitorTests.test_05_passive_real_discovery_read_only) ... ok
+test_06_lexical_paths (test_monitor.MonitorTests.test_06_lexical_paths) ... ok
+test_07_no_print_dependency (test_monitor.MonitorTests.test_07_no_print_dependency) ... ok
+test_01_private_dependencies (test_v26.V26Tests.test_01_private_dependencies) ... ok
+test_02_stale_search_and_lock_retry (test_v26.V26Tests.test_02_stale_search_and_lock_retry) ... ok
+test_configuration (test_web_host.WebHostTests.test_configuration) ... ok
+test_host_publish_refresh_and_simultaneous_clients (test_web_host.WebHostTests.test_host_publish_refresh_and_simultaneous_clients) ... ok
+test_actual_old_registry (test_registry_source.RegistrySourceTests.test_actual_old_registry) ... ok
+test_completed_snapshot (test_registry_source.RegistrySourceTests.test_completed_snapshot) ... ok
+test_config_preserves_network_settings (test_registry_source.RegistrySourceTests.test_config_preserves_network_settings) ... ok
+test_one_visible_reports_real_count (test_registry_source.RegistrySourceTests.test_one_visible_reports_real_count) ... ok
+test_changed_after_preview (test_bundled_restore.RestoreTests.test_changed_after_preview) ... ok
+test_corrupt_existing_is_backed_up (test_bundled_restore.RestoreTests.test_corrupt_existing_is_backed_up) ... ok
+test_missing_and_repeat (test_bundled_restore.RestoreTests.test_missing_and_repeat) ... ok
+test_network_only_record_disclosed (test_bundled_restore.RestoreTests.test_network_only_record_disclosed) ... ok
+test_publish_lock_and_excel_lock (test_bundled_restore.RestoreTests.test_publish_lock_and_excel_lock) ... ok
+test_replace_backup_exact (test_bundled_restore.RestoreTests.test_replace_backup_exact) ... ok
+test_already_canonical_file_not_removed (test_publish_naming.PublishNamingTests.test_already_canonical_file_not_removed) ... ok
+test_changed_pdf_not_renamed (test_publish_naming.PublishNamingTests.test_changed_pdf_not_renamed) ... ok
+test_collision_does_not_overwrite (test_publish_naming.PublishNamingTests.test_collision_does_not_overwrite) ... ok
+test_failed_commit_rolls_back_name (test_publish_naming.PublishNamingTests.test_failed_commit_rolls_back_name) ... ok
+test_locked_workbook_no_rename (test_publish_naming.PublishNamingTests.test_locked_workbook_no_rename) ... ok
+test_name_date_registry_and_rescan (test_publish_naming.PublishNamingTests.test_name_date_registry_and_rescan) ... ok
+test_old_file_locked_after_commit (test_publish_naming.PublishNamingTests.test_old_file_locked_after_commit) ... ok
+test_failed_commit (test_revisions.RevisionTests.test_failed_commit) ... ok
+test_keep_both (test_revisions.RevisionTests.test_keep_both) ... ok
+test_locked_old_pdf (test_revisions.RevisionTests.test_locked_old_pdf) ... ok
+test_locked_workbook (test_revisions.RevisionTests.test_locked_workbook) ... ok
+test_not_same_item (test_revisions.RevisionTests.test_not_same_item) ... ok
+test_replace (test_revisions.RevisionTests.test_replace) ... ok
+test_stale_target (test_revisions.RevisionTests.test_stale_target) ... ok
+test_wrong_target (test_revisions.RevisionTests.test_wrong_target) ... ok
+test_allowlist (test_lan_setup.LANTests.test_allowlist) ... ok
+test_approval_and_preserve_source (test_lan_setup.LANTests.test_approval_and_preserve_source) ... ok
+test_local_readiness (test_lan_setup.LANTests.test_local_readiness) ... ok
+test_private_configuration_only (test_lan_setup.LANTests.test_private_configuration_only) ... ok
+test_private_interface_http (test_lan_setup.LANTests.test_private_interface_http) ... ok
+test_auth_csrf_and_logout (test_hosted_management.HostedTests.test_auth_csrf_and_logout) ... ok
+test_browser_publish_and_revision (test_hosted_management.HostedTests.test_browser_publish_and_revision) ... ok
+test_cache_invalidation_and_force (test_hosted_management.HostedTests.test_cache_invalidation_and_force) ... ok
+test_password_and_remote_https (test_hosted_management.HostedTests.test_password_and_remote_https) ... ok
+test_readonly (test_hosted_management.HostedTests.test_readonly) ... ok
+test_scan_failure_and_publish_lock (test_hosted_management.HostedTests.test_scan_failure_and_publish_lock) ... ok
+test_session_expiry_and_login_limit (test_hosted_management.HostedTests.test_session_expiry_and_login_limit) ... ok
+test_cached_search_not_stale_on_change (test_optimization.OptimizationTests.test_cached_search_not_stale_on_change) ... ok
+test_pending_and_duplicate_do_not_get_open_button (test_optimization.OptimizationTests.test_pending_and_duplicate_do_not_get_open_button) ... ok
+test_queue_change_revision_and_session_status (test_optimization.OptimizationTests.test_queue_change_revision_and_session_status) ... ok
+test_search_sort_filters_and_pagination (test_optimization.OptimizationTests.test_search_sort_filters_and_pagination) ... ok
+test_single_reader_fallback_and_hash_check (test_optimization.OptimizationTests.test_single_reader_fallback_and_hash_check) ... ok
+test_browser_filters_and_warnings (test_proof_age.ProofAgeTests.test_browser_filters_and_warnings) ... ok
+test_bundled_counts_and_export (test_proof_age.ProofAgeTests.test_bundled_counts_and_export) ... ok
+test_calendar_boundary (test_proof_age.ProofAgeTests.test_calendar_boundary) ... ok
+test_day_change_invalidates_browser_revision (test_proof_age.ProofAgeTests.test_day_change_invalidates_browser_revision) ... ok
+test_report_auth_and_no_write (test_proof_age.ProofAgeTests.test_report_auth_and_no_write) ... ok
+test_unapproved_and_csv_injection (test_proof_age.ProofAgeTests.test_unapproved_and_csv_injection) ... ok
+test_unreliable_dates (test_proof_age.ProofAgeTests.test_unreliable_dates) ... ok
+test_active_item_blocked (test_coverage.CoverageTests.test_active_item_blocked) ... ok
+test_changed_history_blocked (test_coverage.CoverageTests.test_changed_history_blocked) ... ok
+test_expected_items (test_coverage.CoverageTests.test_expected_items) ... ok
+test_inventory_counts (test_coverage.CoverageTests.test_inventory_counts) ... ok
+test_missing_link (test_coverage.CoverageTests.test_missing_link) ... ok
+test_recovery_and_rescan (test_coverage.CoverageTests.test_recovery_and_rescan) ... ok
+
+----------------------------------------------------------------------
+Ran 87 tests in 92.969s
+
+OK
+
+FINAL COVERAGE:
+test_active_item_blocked (test_coverage.CoverageTests.test_active_item_blocked) ... ok
+test_changed_history_blocked (test_coverage.CoverageTests.test_changed_history_blocked) ... ok
+test_expected_items (test_coverage.CoverageTests.test_expected_items) ... ok
+test_hosted_recovery_authorization (test_coverage.CoverageTests.test_hosted_recovery_authorization) ... ok
+test_inventory_counts (test_coverage.CoverageTests.test_inventory_counts) ... ok
+test_missing_link (test_coverage.CoverageTests.test_missing_link) ... ok
+test_recovery_and_rescan (test_coverage.CoverageTests.test_recovery_and_rescan) ... ok
+test_retired_historical_id_never_recovers (test_coverage.CoverageTests.test_retired_historical_id_never_recovers) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 17.683s
+
+OK
+
+DESKTOP TESTS:
+Integrated admin mode: initial search, background alert, review navigation, no repeat alert, draft preservation, publishing and automatic lookup refresh (809 records).
+PASS: launcher routing, hidden tools, sequential commands, logs, QA return, failure stop and management cancellation.
+Minimum window layout: primary QA and publish controls visible.

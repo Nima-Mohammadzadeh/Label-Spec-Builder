@@ -1,0 +1,29 @@
+PROOF LIBRARY V2.20 — LOCAL VERIFICATION
+=======================================
+
+110/110 automated application regressions passed (final full-suite run,
+95.655 seconds). The six dedicated V2.20 tests are included in that count.
+Following the final desktop filter and follow-up-closeout refinements, the
+16 targeted customer-control/workflow tests also passed.
+
+Five desktop GUI checks passed under a simulated graphical environment:
+- QA filter: all -> renewal -> approval undocumented -> all
+- Original QA lookup/UPC copy smoke check
+- Customer control draft/filter preservation
+- Launcher workflow verification
+- Integrated monitor/new proof publication (808 -> 809 fixture records)
+
+Read-only QA, proof detail and mobile page layouts were rendered from actual
+HTML/CSS, without a live network browser session. Mobile document width was
+verified at 390px with no horizontal page overflow.
+
+Bundled 808-record registry SHA-256:
+51b91d27ba4e8335cd58864bab34ef72c3faf83dbf260457d58cc38f4fbd0dd7
+This is identical to V2.19 and was not edited.
+
+Updater tested separately against disposable V2.17, V2.18 and V2.19 folders.
+The updater also rejected modified software and restored an injected failure.
+
+LIMITATIONS: Windows live SMB permissions, connected multi-PC use, corporate
+HTTPS trust, printers, and real order-level customer approval must be checked
+onsite. These local tests do not certify artwork accuracy or compliance.

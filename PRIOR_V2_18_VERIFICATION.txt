@@ -1,0 +1,6 @@
+V2.18 CUSTOMER CONTROL CENTER — LOCAL VERIFICATION
+88 existing automated regression cases passed (with synthetic approval metadata supplied to positive publication fixtures).
+10 new customer-control tests passed. After subsequent link/export UI refinements, protected hosted control test and desktop smoke test were rerun successfully.
+5 desktop test runs passed: integrated administrator, revision, publish during scan, launcher, customer control center.
+Python 3.10 grammar parsed all first-party Python files; execution used Python 3.13 with bundled packages. Original bundled workbook SHA-256 unchanged: 51b91d27ba4e8335cd58864bab34ef72c3faf83dbf260457d58cc38f4fbd0dd7.
+The real Z: drive, Microsoft Windows/SMB behavior, corporate HTTPS and access from second physical PC have NOT been tested. Full release checks also include GUI tests not rerun in this environment for V2.18. All tests use temporary fixture proofs or workbook copies; test approvals are synthetic. See CUSTOMER_CONTROL_V2_18.txt for onsite acceptance and operating procedure.

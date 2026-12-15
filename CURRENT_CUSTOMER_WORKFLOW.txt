@@ -1,0 +1,28 @@
+CURRENT CUSTOMER PROOF CONTROL — V2.17
+===================================
+Policy: current and accurate encoding artwork, including reordered items.
+
+New customers/items:
+- Create a new proof based on current customer specifications.
+- Place the PDF in that customer's folder under the monitored proof root.
+- Keep it pending while the customer reviews it. Do not publish before approval.
+- Confirm exact customer approval and specifications in Proof Management, then publish.
+
+Reorders:
+- Search the exact customer/item/size. A missing proof, ambiguous match, unavailable
+  PDF, or unreliable date requires investigation before encoding.
+- A proof aged two calendar years or more requires updated artwork and customer
+  approval before encoding. This includes reorders. File modification date is the
+  initial screening basis; it is not evidence of customer approval.
+- Send the new proof to the customer. Upon approval, publish and Replace the correct
+  existing proof. The previous revision is archived; QA receives the new record.
+
+Coverage:
+- Use the active item CSV template with a real roster of current production items.
+- Check the current registry action list for new customer/item gaps, renewal, date
+  issues, pending review, ambiguous matches, size issues and missing file links.
+- Historical inventory-only records are excluded. Do not re-add old duplicates.
+
+Limitations: no order-system gate, automated customer emails, approval attachment
+storage or customer approval date tracking. Approval is an operator confirmation;
+retain original customer correspondence separately. QA age warnings are advisory.

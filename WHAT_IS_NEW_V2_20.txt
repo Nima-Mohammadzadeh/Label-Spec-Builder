@@ -1,0 +1,41 @@
+PROOF LIBRARY V2.20 — QA WORKFLOW & PERFORMANCE
+==============================================
+
+USER EXPERIENCE
+- Read-only QA proof details: exact customer, item, size, status, approval date,
+  evidence reference, and review due date. Opens the verified PDF separately.
+- One-click QA action filters: Renewal required, Approval not documented,
+  Upcoming (90 days), with detailed filters for documented/attention records.
+- The desktop QA window adds the same renewal/approval-priority filter.
+- Search results show a clear approval/renewal signal; no badge constitutes
+  authorization to release a production order.
+- More usable small-screen row actions, a sticky result header, and improved
+  keyboard/table reading clarity.
+- Protected management follow-up queues prioritize overdue customer outreach,
+  renewal requirements, missing items and undocumented approval.
+- Management can mark a follow-up Resolved ONLY after the proof is current and
+  customer approval is documented. This never resets a proof age or deletes data.
+
+PERFORMANCE AND SAFETY
+- Coalesces frequent /revision polling checks from browser clients within 0.8s.
+- Full search, details and PDF requests recheck the live registry immediately.
+- PDF and individual proof details always force a fresh registry check to avoid
+  serving a just-superseded proof from stale cache.
+- Hosted proof publication and approval-record changes invalidate cache now.
+- /health gives a minimal registry/host status for workstation diagnostics;
+  it does not expose filesystem paths, customers, UPCs or administrator settings.
+- Existing SQL-less workbook and customer-control JSON formats are unchanged.
+- Historical recovery remains disabled. No old PDFs are reintroduced.
+
+IMPORTANT
+- PDF file age and an approval evidence reference are not independent proof
+  of customer artwork correctness. Customer approval must be verified by staff.
+- Live corporate Windows/SMB, HTTPS/firewall, printer and simultaneous-user
+  behavior require onsite acceptance tests.
+- This update never modifies registry files, approval records or customer PDFs.
+
+UPDATER
+- Use the separate V2.20 safe in-place updater for V2.19 installations.
+- Close Proof Library first and run compatibility check before UPDATE.
+- Copy the existing Host_Configuration.json and customer-control data only if
+  doing a separate, brand-new installation; the updater preserves them in place.
