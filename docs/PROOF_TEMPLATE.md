@@ -8,8 +8,8 @@
   A small internal section holds Item Type, Replaces Proof ID and Approval
   Email / Ticket for Proof Library.
 * **Page 2, Encoding Breakdown:** EPC in hex, tag URI, GS1 key, a coloured bit
-  map, a bit-field table (field, bits, binary, value, meaning), the first five
-  tags in the order, and the two encoding & scanning photos.
+  map, a bit-field table (field, bits, binary, value, meaning) and the first
+  five tags in the order, across the full page width.
 
 The PDF stays fillable, so the customer can approve and sign it in Acrobat.
 
@@ -21,7 +21,7 @@ The PDF stays fillable, so the customer can approve and sign it in Acrobat.
    UPC / GTIN / ID, company prefix digits, filter and starting serial. Click
    **Preview breakdown** to check it. (For SGTIN-96 the UPC from Job details is
    used when the identifier is blank.)
-4. Choose the label snippet and up to two scanning photos (JPEG, PNG or PDF).
+4. Choose the label snippet (JPEG, PNG or PDF).
 5. **Build proof PDF…** and save it. Send it to the customer.
 
 The encoding comes from `app/epc_engine.py` (SGTIN-96, SSCC-96, USDOD-96,
@@ -30,8 +30,8 @@ result out as proof rows; change the engine there, not in the builder.
 
 ## Making a proof by hand in Acrobat
 
-Open the template, **Save As** a new file, click each picture box to add a
-picture, and fill the fields. The Encoding Breakdown table can be typed in, but
+Open the template, **Save As** a new file, click the label box to add the
+label snippet, and fill the fields. The Encoding Breakdown table can be typed in, but
 the Proof Builder fills it for you.
 
 ## What Proof Library reads
