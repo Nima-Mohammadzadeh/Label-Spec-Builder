@@ -119,8 +119,7 @@ class ReleaseTests(Base):
         with self.assertRaises(ValueError):  # approval cannot come before the proof was made
             ph.release(self.book, self.root, pid, approval_date=(date.today() - timedelta(days=3)).isoformat(),
                        approval_reference='Email', confirmed=True)
-        done = ph.release(self.book, self.root, pid, approval_date=TODAY, approval_reference='Email from J. Smith',
-                          approved_by='J. Smith', confirmed=True)
+        done = ph.release(self.book, self.root, pid, approval_date=TODAY, approved_by='J. Smith', confirmed=True)
         self.assertEqual(done['status'], ph.PUBLISHED)
         self.assertEqual(done['published']['replaced'], old.id)
         lib = load_library(self.book)
@@ -132,7 +131,8 @@ class ReleaseTests(Base):
         self.assertEqual(published.parent, old_pdf.parent)  # same customer folder
         self.assertIn(pid, published.name)
         f = fields_of(published.read_bytes())
-        self.assertEqual(f['Approval Reference'], 'Email from J. Smith')
+        self.assertNotIn('Approval Reference', f)  # V2.24.1: only the approval date is kept
+        self.assertEqual(f['Approval Date'], date.today().strftime('%m/%d/%Y'))
         self.assertEqual(f['Approved By'], 'J. Smith')
         self.assertFalse(old_pdf.exists())
         self.assertEqual(len(list((self.root / '_Superseded_Proofs').rglob('*.pdf'))), 1)  # archived, not deleted
@@ -244,7 +244,8 @@ class ManagementTests(Base):
         job, _ = ph.submit(self.book, self.root, self.values(), spec_name='spec_Acme.json')
         page = holding_page(m, session)
         self.assertIn(job['id'], page); self.assertIn('Approve and publish', page); self.assertIn('open=spec_Acme.json', page)
-        done, _ = m.release(job['id'], approval_date=TODAY, approval_reference='Email', confirmed=True)
+        self.assertNotIn('approval_reference', holding_page(m, session))
+        done, _ = m.release(job['id'], approval_date=TODAY, confirmed=True)
         self.assertEqual(done['status'], ph.PUBLISHED)
         self.assertIn('Recently published', holding_page(m, session))
 

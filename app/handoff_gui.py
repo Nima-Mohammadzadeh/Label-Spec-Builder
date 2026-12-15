@@ -80,10 +80,6 @@ def desktop(parent, book, root, on_publish=lambda: None):
                                     initialvalue=j.get('approval_date') or date.today().isoformat(), parent=w)
         if not on:
             return
-        ref = simpledialog.askstring('Approval evidence', 'Enter the customer approval email, ticket or document reference.',
-                                     initialvalue=j.get('approval_reference', ''), parent=w)
-        if not ref:
-            return
         who = simpledialog.askstring('Approved by', 'Customer contact who approved it (optional).',
                                      initialvalue=j.get('approved_by', ''), parent=w) or ''
         rep = j.get('replaces')
@@ -94,7 +90,7 @@ def desktop(parent, book, root, on_publish=lambda: None):
             return
         notes = []
         try:
-            done = ph.release(book, root, j['id'], approval_date=on, approval_reference=ref, approved_by=who, confirmed=True,
+            done = ph.release(book, root, j['id'], approval_date=on, approved_by=who, confirmed=True,
                               signed_pdf=signed_pdf, by='Proof Monitor', on_warning=notes.append)
         except Exception as e:
             messagebox.showerror('Not published', str(e), parent=w); return

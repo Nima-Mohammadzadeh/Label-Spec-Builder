@@ -7,7 +7,7 @@ When the Label Spec Builder sends a finished proof, the host:
 
 Folders starting with "_" are never scanned, so a proof on hold is invisible to QA search,
 the PDF routes and the new-proof monitor. When the customer approves, an administrator
-records the approval date and reference and confirms (desktop Proof Monitor or Proof
+records the customer approval date and confirms (desktop Proof Monitor or Proof
 Management). release() then puts the PDF in the customer folder and publishes it with the
 normal publish(): the proof it replaces is archived in _Superseded_Proofs, never deleted.
 Nothing is published without that confirmation, and nothing in the hold folder is deleted:
@@ -357,8 +357,8 @@ def _stamp_approval(data, on, ref, by):
     from pypdf import PdfReader, PdfWriter
     reader = PdfReader(io.BytesIO(data))
     names = set(reader.get_fields() or {})
-    values = {k: v for k, v in {'Approval Date': date.fromisoformat(on).strftime('%m/%d/%Y'), 'Approval Reference': ref,
-                                'Approved By': by}.items() if v and k in names}
+    values = {k: v for k, v in {'Approval Date': date.fromisoformat(on).strftime('%m/%d/%Y'), 'Approved By': by}.items()
+              if v and k in names}
     if not values:
         return data
     w = PdfWriter(clone_from=reader)
@@ -369,7 +369,7 @@ def _stamp_approval(data, on, ref, by):
     return out.getvalue()
 
 
-def release(book, root, pid, *, approval_date, approval_reference, approved_by='', confirmed=False, signed_pdf=None,
+def release(book, root, pid, *, approval_date, approval_reference='', approved_by='', confirmed=False, signed_pdf=None,
             by='', on_warning=None):
     """Customer approved: publish the held proof, replacing the proof it names. Returns the updated job.
 
@@ -449,7 +449,7 @@ def release(book, root, pid, *, approval_date, approval_reference, approved_by='
         job['published'] = {'at': _now(), 'proof_id': pid, 'replaced': old.id if old else '', 'backup': str(backup),
                             'by': by, 'signed_copy': signed_pdf is not None, 'notes': notes}
         job['updated_at'] = _now()
-        job.setdefault('history', []).append({'at': _now(), 'by': by, 'event': f'Customer approved {on} ({ref}). Published'
+        job.setdefault('history', []).append({'at': _now(), 'by': by, 'event': f'Customer approved {on}' + (f' ({ref})' if ref else '') + '. Published'
                                               + (f', replacing {old.id}' if old else ' as a new item')})
         _write_json(job_dir(root, pid) / JOB, job)
     return job

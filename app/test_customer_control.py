@@ -17,15 +17,18 @@ class CustomerControlTests(unittest.TestCase):
         path=self.root/'New Customer'/name;path.parent.mkdir(exist_ok=True);w=PdfWriter();w.add_blank_page(width=331,height=451);w.write(path);return path
     def candidate(self):
         p=self.pdf();return replace(scan(self.book,self.root)[0][0],item='001234567890',size='4 x 6',classification='UPC')
-    def test_actual_date_and_reference_required(self):
+    def test_actual_date_required_reference_optional(self):
         today=date.today();t=today.isoformat();c=self.candidate()
-        for a,r in [('', 'ref'),(t,''),((today+timedelta(days=1)).isoformat(),'ref'),((today-timedelta(days=10)).isoformat(),'ref')]:
+        for a,r in [('', 'ref'),(t,'two\nlines'),((today+timedelta(days=1)).isoformat(),'ref'),((today-timedelta(days=10)).isoformat(),'ref')]:
             with self.assertRaises(ValueError):publish(self.book,self.root,replace(c,approval_date=a,approval_reference=r),approval_confirmed=True)
             self.assertEqual(sha256(self.book),self.original);self.assertTrue(Path(c.path).is_file())
     def test_publish_with_evidence_and_auto_coverage(self):
         c=self.candidate();key,i=item_record(c.customer,c.item,c.size);state=add_items(self.book,0,[(key,i)]);self.assertIn('proof needed',next(r for r in rows(self.lib,state) if r['key']==key)['policy']);self.assertEqual(sha256(self.book),self.original)
         publish(self.book,self.root,replace(c,approval_date=date.today().isoformat(),approval_reference='TEST email 123'),approval_confirmed=True)
         lib=load_library(self.book);self.assertEqual(lib.records[:-1],self.lib.records);p=lib.records[-1];self.assertEqual(approval(p),(date.today(),'TEST email 123'));self.assertEqual(assessment(p)[0],'Current — approval documented');self.assertEqual(next(r for r in rows(lib,state) if r['key']==key)['pid'],p.id);self.assertTrue(resolve_pdf(p,lib,self.root)[0].exists())
+    def test_date_alone_documents_approval(self):
+        c=self.candidate();publish(self.book,self.root,replace(c,approval_date=date.today().isoformat(),approval_reference=''),approval_confirmed=True)
+        p=load_library(self.book).records[-1];self.assertEqual(approval(p),(date.today(),''));self.assertEqual(assessment(p)[0],'Current — approval documented')
     def test_legacy_not_falsely_approved(self):
         p=replace(self.lib.records[0],date='2026-11-24',notes='Legacy');self.assertEqual(assessment(p,date(2026,11,24))[0],'Approval date not recorded');self.assertEqual(assessment(replace(p,date='2024-11-24',notes=approval_note('2026-10-01','email')),date(2026,11,24))[0],'Renewal required')
     def test_renewal_boundaries(self):

@@ -1,28 +1,31 @@
-V2.24.0 SAFE OFFLINE UPDATER - DISPOSABLE INSTALLATION TESTS (2026-12-15, Linux test host)
+V2.24.1 SAFE OFFLINE UPDATER - DISPOSABLE INSTALLATION TESTS (2026-12-15, Linux test host)
 
 PASS: Dry run on V2.20 lists files and changes nothing
-PASS: V2.20 -> V2.24.0 installs every manifest file; config, registry and bundled packages unchanged
+PASS: V2.20 -> V2.24.1 installs every manifest file; config, registry and bundled packages unchanged
 PASS: Updated install matches the release source file for file
 PASS: New release tests pass inside the updated install
-PASS: Re-running on V2.24.0 is a no-op
+PASS: Re-running on V2.24.1 is a no-op
 PASS: Rollback restores the exact V2.20 files
 PASS: Hand-edited V2.20 install refused before any change
 PASS: Simulated failure after 5 files restores original V2.20 software
 PASS: Corrupted payload refused before any change
 PASS: Unsupported V2.16 refused
-PASS: V2.22.0 -> V2.24.0 installs every manifest file
+PASS: V2.22.0 -> V2.24.1 installs every manifest file
 PASS: Rollback restores the exact V2.22.0 files
-PASS: V2.22.1 -> V2.24.0 installs every manifest file
+PASS: V2.22.1 -> V2.24.1 installs every manifest file
 PASS: Rollback restores the exact V2.22.1 files
-PASS: V2.23.0 -> V2.24.0 installs every manifest file
+PASS: V2.23.0 -> V2.24.1 installs every manifest file
 PASS: Rollback restores the exact V2.23.0 files
+PASS: V2.24.0 -> V2.24.1 installs every manifest file
+PASS: Rollback restores the exact V2.24.0 files
 PASS: V2.17-V2.19 hashes carried over from the verified V2.20 updater manifest
 
 Built with: python tools/build_updater.py --baseline <V2.20 release> --out <dir>
             --also 2.22.0=<V2.22.0 release> --also 2.22.1=<V2.22.1 release> --also 2.23.0=<V2.23.0 release>
+            --also 2.24.0=<V2.24.0 release>
 Release folders: git archive 597c032 (V2.20), 515c728 (V2.22.0), bac0fa3 (V2.22.1),
-48c243f (V2.23.0; matches the installed V2.23 updater payload file for file).
-Tested with: python tools/test_updater.py <built> <V2.20 release> 2.22.0=<..> 2.22.1=<..> 2.23.0=<..>
+48c243f (V2.23.0) and fb30d00 (V2.24.0); both match the installed updater payloads file for file.
+Tested with: python tools/test_updater.py <built> <V2.20 release> 2.22.0=<..> 2.22.1=<..> 2.23.0=<..> 2.24.0=<..>
 V2.17-V2.19 installs were not available to test directly; their expected file
 hashes come from the verified V2.20 updater manifest. Run the compatibility
 check and onsite acceptance tests on Windows before putting the update into use.

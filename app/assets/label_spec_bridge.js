@@ -287,8 +287,7 @@
     ["Print", "pl-print", "Print", "e.g. Thermal transfer, 1 color"],
     ["Printer Speed", "pl-speed", "Printer speed", "e.g. 4 ips"],
     ["Printer Darkness", "pl-dark", "Printer darkness", "e.g. 18"],
-    ["Rewind Orientation", "pl-rewind", "Rewind orientation", "e.g. Out, top first"],
-    ["Approval Reference", "pl-apref", "Approval email / ticket", "Only if the customer already approved"]
+    ["Rewind Orientation", "pl-rewind", "Rewind orientation", "e.g. Out, top first"]
   ];
   /* Same lists as app/proof_handoff.py: CORE blocks sending, COMPLETE is what a finished proof shows. */
   const CORE = ["Customer", "UPC or Item Number", "Label Size", "Item Type"];

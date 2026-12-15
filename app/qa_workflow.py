@@ -20,7 +20,7 @@ def signal(proof, today=None):
     today=today or date.today()
     policy,due=assessment(proof,today)
     approved,evidence=approval(proof)
-    documented=(approved is not None and bool(evidence))
+    documented=approved is not None  # V2.24.1: the approval date documents approval
     in_window=(due is not None and due>today)
     if policy=='Renewal required':
         bucket='renewal';label='Renewal required';tone='danger'

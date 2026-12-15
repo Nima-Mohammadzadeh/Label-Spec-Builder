@@ -12,7 +12,8 @@ def validate_approval(approved_on, evidence, modified, today=None):
     if not d or d>today:raise ValueError('Enter the actual customer approval date (YYYY-MM-DD), not a future date.')
     if not m or m>today or d<m:raise ValueError('Approval date must be on or after the recorded proof modification date. Verify the exact approved PDF.')
     if age_status(d,today)!='current' or age_status(m,today)!='current':raise ValueError('Artwork renewal required: the proof and approval must both be within two years.')
-    if not evidence or len(evidence)>350 or any(ord(x)<32 for x in evidence):raise ValueError('Enter a customer approval email, ticket or document reference (1–350 characters).')
+    # V2.24.1: the approval date is what is required; a reference is optional (kept when one is given).
+    if len(evidence)>350 or any(ord(x)<32 for x in evidence):raise ValueError('Approval reference must be one line of up to 350 characters.')
     return d.isoformat(),evidence
 
 def approval_note(approved_on,evidence):
@@ -23,7 +24,7 @@ def approval(p):
     if PREFIX not in notes:return None,''
     try:
         d=json.loads(notes.rsplit(PREFIX,1)[1]);dt=parse_date(d['date']);ref=d['reference']
-        if dt and isinstance(ref,str) and ref.strip():return dt,ref
+        if dt and isinstance(ref,str):return dt,ref.strip()
     except (ValueError,KeyError,TypeError,AttributeError):pass
     return None,''
 

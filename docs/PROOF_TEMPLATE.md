@@ -5,8 +5,9 @@
 * **Page 1, Proof:** label snippet, job details, print & encoding
   specifications, first-tag EPC, and customer approval (Approved / Approved
   with changes / Not approved, changes requested, approved by, date, signature).
-  A small internal section holds Item Type, Replaces Proof ID and Approval
-  Email / Ticket for Proof Library.
+  A small internal section holds Item Type and Replaces Proof ID for Proof
+  Library. (V2.24.1 removed the approval email / ticket; the approval date is
+  what is recorded.)
 * **Page 2, Encoding Breakdown:** EPC in hex, tag URI, GS1 key, a coloured bit
   map, a bit-field table (field, bits, binary, value, meaning) and the first
   five tags in the order, across the full page width, then Production Notes
@@ -49,7 +50,7 @@ reads these fields and marks the file "Proof form fields read":
 | Item Type (internal) | Type | `UPC` or `Non-UPC`. Left blank, a valid UPC sets UPC |
 | Replaces Proof ID (internal) | Replaces | Proof ID this proof updates. Blank for a new item |
 | Date Approved | Approval date | mm/dd/yyyy |
-| Approval Email / Ticket (internal) | Approval reference | |
+| Approval Email / Ticket (internal, older proofs only) | Approval reference | Still read from proofs made before V2.24.1 |
 | Approved By | Approval reference | "Signed proof, approved by ..." when the email / ticket is blank |
 | Proof ID (header) | Proof ID | V2.24: a PF-... ID assigned by Proof Library is kept when the file name has no ID. Anything else (such as a date) is ignored |
 

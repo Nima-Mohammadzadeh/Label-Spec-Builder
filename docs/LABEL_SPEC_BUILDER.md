@@ -32,7 +32,7 @@ hand.
 ## Sending the proof to Proof Library (V2.24)
 
 On the host, the proof sheet has a **Proof Library** section with the extra
-proof details (printer settings, Replaces Proof ID, approval reference) and
+proof details (printer settings, Replaces Proof ID) and
 **Send to Proof Library**. The proof goes on hold until the customer
 approves, then an administrator publishes it and it replaces the old proof.
 See [PROOFS_ON_HOLD.md](PROOFS_ON_HOLD.md).

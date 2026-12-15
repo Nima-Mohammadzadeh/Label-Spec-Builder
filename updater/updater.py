@@ -1,4 +1,4 @@
-"""Proof Library offline, version-checked, in-place updater (V2.24.0 edition).
+"""Proof Library offline, version-checked, in-place updater (V2.24.1 edition).
 
 Uses only Python standard library (3.10+). Fails closed on unexpected app files.
 Only software files explicitly in a signed-off SHA256 manifest are modified.

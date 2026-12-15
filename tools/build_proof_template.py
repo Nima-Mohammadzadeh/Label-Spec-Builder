@@ -124,15 +124,14 @@ def build_pages():
     c.setStrokeColor(INK); c.setLineWidth(0.5); c.line(bx + 10, iy, bx + bw - 10, iy)
     SIGS.append((0, 'Customer Signature', (bx + 10, iy, bx + bw - 10, iy + 20)))
     # Internal fields, small, inside the approval box
-    c.setStrokeColor(RULE); c.setLineWidth(0.5); c.line(bx + 10, by + 62, bx + bw - 10, by + 62)
+    c.setStrokeColor(RULE); c.setLineWidth(0.5); c.line(bx + 10, by + 40, bx + bw - 10, by + 40)
     c.setFont('Helvetica-Bold', 6); c.setFillColor(MUTED)
-    c.drawString(bx + 10, by + 52, 'INTERNAL: ITEM TYPE'); c.drawString(bx + 104, by + 52, 'REPLACES PROOF ID')
-    c.drawString(bx + 10, by + 22, 'APPROVAL EMAIL / TICKET'); c.setFillColor(INK)
+    c.drawString(bx + 10, by + 30, 'INTERNAL: ITEM TYPE'); c.drawString(bx + 104, by + 30, 'REPLACES PROOF ID')
+    c.setFillColor(INK)
     form.choice(name='Item Type', tooltip='UPC or Non-UPC', value=' ', options=[' ', 'UPC', 'Non-UPC'],
-                x=bx + 10, y=by + 36, width=84, height=13, fontName='Helvetica', fontSize=8, borderWidth=0, fillColor=FILL,
+                x=bx + 10, y=by + 12, width=84, height=13, fontName='Helvetica', fontSize=8, borderWidth=0, fillColor=FILL,
                 fieldFlags='combo')
-    field('Replaces Proof ID', bx + 104, by + 36, bw - 114, h=13, size=8, tip='Proof ID this proof updates. Blank for a new item')
-    field('Approval Reference', bx + 10, by + 6, bw - 20, h=13, size=8, tip='Approval email subject, ticket or document')
+    field('Replaces Proof ID', bx + 104, by + 12, bw - 114, h=13, size=8, tip='Proof ID this proof updates. Blank for a new item')
     footer(c, 1)
     c.showPage()
 
