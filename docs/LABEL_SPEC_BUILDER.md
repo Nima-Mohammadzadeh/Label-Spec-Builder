@@ -58,3 +58,11 @@ anything else becomes a custom size. Sizes in mm or cm are converted.
 - Specs never publish proofs or change the registry workbook.
 - To turn shared saving off, add `"label_specs_shared": false` to
   `Host_Configuration.json`. The builder still opens; specs then save on each PC.
+
+## Editing items on the label (V2.26)
+
+Click any item on the label preview to open the **Edit item** panel under it. You can change the
+text, font size (pt), font, bold / italic / underline, size (%), the exact position in inches,
+nudge it (buttons or arrow keys, Shift = 10x), center it or snap it to an edge, put it back, or
+remove it. Styles are kept in the spec's `sty` field, and sizes and positions use the same
+offsets as dragging, so they carry onto the spec sheet and the proof.
