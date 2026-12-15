@@ -12,7 +12,7 @@ PASS: Corrupted payload refused before any change
 PASS: Unsupported V2.16 refused
 PASS: V2.22.0 -> V2.23.0 installs every manifest file
 PASS: Rollback restores the exact V2.22.0 files
-PASS: V2.22.1 -> V2.23.0 installs every manifest file
+PASS: V2.22.1 (final, with Proof Builder) -> V2.23.0 installs every manifest file
 PASS: Rollback restores the exact V2.22.1 files
 PASS: V2.17-V2.19 hashes carried over from the verified V2.20 updater manifest
 
