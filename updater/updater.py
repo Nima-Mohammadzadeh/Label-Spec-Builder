@@ -44,7 +44,9 @@ def safe_relative(s: str) -> Path:
         raise UpdateError('Unapproved or unsafe update path: '+repr(s))
     if pos.parts[0]=='app':
         if len(pos.parts)<2 or (pos.suffix.lower() not in ('.py','.txt','.png','.ico','.vbs','.bat')
-             and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))):
+             and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))
+             # V2.23: the bundled Label Spec Builder page and its integration script
+             and not (len(pos.parts)==3 and pos.parts[1]=='assets' and pos.suffix.lower() in ('.html','.js'))):
             raise UpdateError('The updater will not modify app data: '+s)
     elif pos.parts[0]=='docs':
         if len(pos.parts)!=2 or pos.suffix.lower()!='.md':raise UpdateError('Only documentation may be added under docs: '+s)
