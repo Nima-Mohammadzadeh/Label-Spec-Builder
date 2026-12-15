@@ -4,9 +4,9 @@ import csv, os, platform
 from datetime import datetime
 from pathlib import Path
 
-VERSION = '2.22.0'
+VERSION = '2.22.1'
 RELEASE_DATE = '2026-12-15'
-RELEASE_NAME = 'Automatic updates, cleanup and PROOF INFO block'
+RELEASE_NAME = 'Proof template, Proof Builder and encoding breakdown'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']

@@ -22,10 +22,11 @@ TASKS = {
     'pdfs': [('proof_lookup.py', '--check', '--verify-pdfs')],
     'coverage': [('coverage_audit.py',)],
     'control': [('customer_control.py',)],
-    'tests': [('-m', 'unittest', '-v', 'test_release', 'test_incremental', 'test_monitor', 'test_v26', 'test_web_host', 'test_registry_source', 'test_bundled_restore', 'test_publish_naming', 'test_revisions', 'test_lan_setup', 'test_hosted_management', 'test_optimization', 'test_proof_age', 'test_coverage', 'test_customer_control', 'test_v219_optimization', 'test_v220_workflow', 'test_v221_cleanup', 'test_v222_proof_info', 'test_version'), ('integrated_gui_test.py',), ('integrated_gui_test.py', '--qa-only'), ('gui_smoke_test.py',), ('layout_smoke_test.py',), ('launcher_smoke_test.py',), ('auto_reload_gui_test.py',), ('publish_during_scan_test.py',), ('revision_gui_test.py',), ('lan_gui_test.py',), ('host_access_gui_test.py',), ('age_gui_test.py',), ('customer_control_gui_test.py',), ('customer_control_filter_gui_test.py',)],
+    'proof': [('proof_builder_gui.py',)],
+    'tests': [('-m', 'unittest', '-v', 'test_release', 'test_incremental', 'test_monitor', 'test_v26', 'test_web_host', 'test_registry_source', 'test_bundled_restore', 'test_publish_naming', 'test_revisions', 'test_lan_setup', 'test_hosted_management', 'test_optimization', 'test_proof_age', 'test_coverage', 'test_customer_control', 'test_v219_optimization', 'test_v220_workflow', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_proof_builder', 'test_version'), ('integrated_gui_test.py',), ('integrated_gui_test.py', '--qa-only'), ('gui_smoke_test.py',), ('layout_smoke_test.py',), ('launcher_smoke_test.py',), ('auto_reload_gui_test.py',), ('publish_during_scan_test.py',), ('revision_gui_test.py',), ('lan_gui_test.py',), ('host_access_gui_test.py',), ('age_gui_test.py',), ('customer_control_gui_test.py',), ('customer_control_filter_gui_test.py',)],
 }
-APP_TASKS = {'qa', 'admin', 'sample', 'host', 'control'}
-LABELS = {'host':'Shared browser host', 'qa':'QA Proof Search', 'admin':'Proof Management', 'sample':'Offline sample', 'verify':'Live registry check', 'pdfs':'Full PDF link check', 'tests':'Full release checks','coverage':'Current proof coverage report','control':'Customer control center'}
+APP_TASKS = {'qa', 'admin', 'sample', 'host', 'control', 'proof'}
+LABELS = {'proof':'Proof Builder', 'host':'Shared browser host', 'qa':'QA Proof Search', 'admin':'Proof Management', 'sample':'Offline sample', 'verify':'Live registry check', 'pdfs':'Full PDF link check', 'tests':'Full release checks','coverage':'Current proof coverage report','control':'Customer control center'}
 
 def command(args):
     return [sys.executable, "-S", *args]
@@ -77,6 +78,7 @@ class Launcher:
         tk.Label(hostcard,textvariable=self.host_summary,font=('Segoe UI',10),bg='white',fg='#536875',wraplength=700,justify='left').pack(anchor='w',pady=(4,10))
         self.button(hostcard,'Start shared browser host','host',primary=True).pack(fill='x')
         self.button(body,'Customer control center — renewals, missing items & approvals','control').pack(fill='x',pady=(0,8))
+        self.button(body,'Proof builder — make a new customer proof with label snippet and encoding breakdown','proof').pack(fill='x',pady=(0,8))
         setupbar=tk.Frame(body,bg='#f2f5f8');setupbar.pack(fill='x',pady=(4,5))
         tk.Label(setupbar,text='Setup & access',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
         self.setup_toggle=ttk.Button(setupbar,text='Show settings',command=self.toggle_setup);self.setup_toggle.pack(side='right');self.buttons.append(self.setup_toggle)

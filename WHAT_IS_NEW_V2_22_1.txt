@@ -1,0 +1,36 @@
+PROOF LIBRARY V2.22.1 - PROOF TEMPLATE, PROOF BUILDER, ENCODING BREAKDOWN
+=========================================================================
+Includes everything in V2.22.0 (see WHAT_IS_NEW_V2_22.txt).
+
+1. New two-page Printing & Encoding Proof (templates\Proof_Template.pdf)
+   Page 1: label snippet, job details, print & encoding specifications and
+   customer approval with signature. Page 2: Encoding Breakdown with the EPC,
+   tag URI, bit map, bit-field table and first five tags.
+   It stays a fillable PDF. Guide: docs\PROOF_TEMPLATE.md
+
+2. Proof Builder (Launcher > Proof builder)
+   Enter the job, paste an EPC or encode from a UPC / identifier, pick the
+   label snippet, and save a finished proof PDF.
+   Encoding uses the EPC engine (app\epc_engine.py): SGTIN-96, SSCC-96,
+   USDOD-96, GRAI-96, GRAI-170, GIAI-96, GIAI-202.
+
+3. The Proof Monitor reads the proof's form fields
+   Customer, part description, item number / UPC, label size, item type,
+   replaces proof ID, date approved, approval email / ticket and approved by
+   pre-fill the review ("Proof form fields read"). No flattening needed.
+   The text PROOF INFO block still works.
+
+4. The updater also updates installations already at V2.22.0.
+
+FILES CHANGED
+   app\version.py (2.22.1), app\proof_info.py, app\new_proof_scanner.py,
+   app\launcher.py (Proof builder button)
+   app\epc_engine.py, app\encoding_breakdown.py, app\proof_builder.py,
+   app\proof_builder_gui.py (new)
+   app\test_v2221_proof_form.py, app\test_proof_builder.py (new, 9 tests)
+   templates\Proof_Template.pdf, docs\PROOF_TEMPLATE.md (new)
+
+VERIFICATION (cloud test host, disposable data)
+   136 automated tests passed, 1 skipped as before.
+   Still to do: build a proof on a team PC, open it in Acrobat, and confirm
+   the Proof Monitor pre-fills it on the real host.

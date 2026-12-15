@@ -1,9 +1,10 @@
 """Disposable-install tests for the built updater (POSIX dev host).
-Usage: python tools/test_updater.py <built updater folder> <extracted V2.20 full release folder>"""
+Usage: python tools/test_updater.py <built updater folder> <extracted V2.20 full release folder> [<V2.22.0 release folder>]"""
 import filecmp, hashlib, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 UPD, BASE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+BASE22 = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 REPO = Path(__file__).resolve().parents[1]
 results = []
 
@@ -38,15 +39,15 @@ with tempfile.TemporaryDirectory() as t:
     shipped_ok = all(after.get(f['path']) == f['sha256'] for f in manifest['files'])
     protected = all(after[k] == before[k] for k in ('Host_Configuration.json', 'app/Proof_Registry_Optimized.xlsx'))
     vendor = all(after[k] == v for k, v in before.items() if k.startswith('app/_vendor/'))
-    check('V2.20 -> V2.22.0 installs every manifest file; config, registry and bundled packages unchanged',
-          r.returncode == 0 and 'UPDATED SUCCESSFULLY to V2.22.0' in r.stdout and shipped_ok and protected and vendor, r.stdout + r.stderr)
+    check('V2.20 -> V2.22.1 installs every manifest file; config, registry and bundled packages unchanged',
+          r.returncode == 0 and 'UPDATED SUCCESSFULLY to V2.22.1' in r.stdout and shipped_ok and protected and vendor, r.stdout + r.stderr)
     same = all(after[k] == hashlib.sha256((REPO / k).read_bytes()).hexdigest() for k in after
                if (REPO / k).is_file() and not k.startswith('app/_vendor/') and k not in ('Host_Configuration.json',))
     check('Updated install matches the release source file for file', same)
-    t2 = subprocess.run([sys.executable, '-m', 'unittest', 'test_version', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v220_workflow'],
+    t2 = subprocess.run([sys.executable, '-m', 'unittest', 'test_version', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_proof_builder', 'test_v220_workflow'],
                         cwd=inst / 'app', capture_output=True, text=True, env=dict(os.environ, PYTHONPATH='_vendor'))
     check('New release tests pass inside the updated install', t2.returncode == 0, t2.stderr[-1500:])
-    r = run(inst, '--yes'); check('Re-running on V2.22.0 is a no-op', r.returncode == 0 and 'Already at this version' in r.stdout and tree(inst) == after, r.stdout)
+    r = run(inst, '--yes'); check('Re-running on V2.22.1 is a no-op', r.returncode == 0 and 'Already at this version' in r.stdout and tree(inst) == after, r.stdout)
     r = run(inst, '--rollback', '--yes'); check('Rollback restores the exact V2.20 files', r.returncode == 0 and tree(inst) == before, r.stdout + r.stderr)
 
 with tempfile.TemporaryDirectory() as t:
@@ -66,7 +67,15 @@ with tempfile.TemporaryDirectory() as t:
 
 with tempfile.TemporaryDirectory() as t:
     inst = fresh(t); (inst / 'app' / 'launcher.py').write_text((inst / 'app' / 'launcher.py').read_text().replace("V2.20'", "V2.16'"))
-    r = run(inst, '--dry-run'); check('Unsupported V2.16 refused', r.returncode == 1 and 'supports V2.17, V2.18, V2.19, V2.20 only' in r.stderr, r.stderr)
+    r = run(inst, '--dry-run'); check('Unsupported V2.16 refused', r.returncode == 1 and 'supports V2.17, V2.18, V2.19, V2.20, V2.22.0 only' in r.stderr, r.stderr)
+
+if BASE22:
+    with tempfile.TemporaryDirectory() as t:
+        inst = Path(t) / 'Proof Library'; shutil.copytree(BASE22, inst); before = tree(inst)
+        r = run(inst, '--yes'); after = tree(inst)
+        ok = all(after.get(f['path']) == f['sha256'] for f in json.loads((UPD / 'update_manifest.json').read_text())['files'])
+        check('V2.22.0 (live release) -> V2.22.1 installs every manifest file', r.returncode == 0 and 'UPDATED SUCCESSFULLY to V2.22.1' in r.stdout and ok, r.stdout + r.stderr)
+        r = run(inst, '--rollback', '--yes'); check('Rollback restores the exact V2.22.0 files', r.returncode == 0 and tree(inst) == before, r.stdout + r.stderr)
 
 m = json.loads((UPD / 'update_manifest.json').read_text())
 old = {f['path']: f for f in json.loads((REPO / 'updater' / 'v2_20_manifest.json').read_text())['files']}
