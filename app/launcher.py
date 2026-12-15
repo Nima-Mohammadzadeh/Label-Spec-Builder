@@ -22,7 +22,7 @@ TASKS = {
     'pdfs': [('proof_lookup.py', '--check', '--verify-pdfs')],
     'coverage': [('coverage_audit.py',)],
     'control': [('customer_control.py',)],
-    'tests': [('-m', 'unittest', '-v', 'test_release', 'test_incremental', 'test_monitor', 'test_v26', 'test_web_host', 'test_registry_source', 'test_bundled_restore', 'test_publish_naming', 'test_revisions', 'test_lan_setup', 'test_hosted_management', 'test_optimization', 'test_proof_age', 'test_coverage', 'test_customer_control', 'test_v219_optimization'), ('integrated_gui_test.py',), ('integrated_gui_test.py', '--qa-only'), ('gui_smoke_test.py',), ('layout_smoke_test.py',), ('launcher_smoke_test.py',), ('auto_reload_gui_test.py',), ('publish_during_scan_test.py',), ('revision_gui_test.py',), ('lan_gui_test.py',), ('host_access_gui_test.py',), ('age_gui_test.py',), ('customer_control_gui_test.py',), ('customer_control_filter_gui_test.py',)],
+    'tests': [('-m', 'unittest', '-v', 'test_release', 'test_incremental', 'test_monitor', 'test_v26', 'test_web_host', 'test_registry_source', 'test_bundled_restore', 'test_publish_naming', 'test_revisions', 'test_lan_setup', 'test_hosted_management', 'test_optimization', 'test_proof_age', 'test_coverage', 'test_customer_control', 'test_v219_optimization', 'test_v220_workflow', 'test_v221_cleanup', 'test_v222_proof_info', 'test_version'), ('integrated_gui_test.py',), ('integrated_gui_test.py', '--qa-only'), ('gui_smoke_test.py',), ('layout_smoke_test.py',), ('launcher_smoke_test.py',), ('auto_reload_gui_test.py',), ('publish_during_scan_test.py',), ('revision_gui_test.py',), ('lan_gui_test.py',), ('host_access_gui_test.py',), ('age_gui_test.py',), ('customer_control_gui_test.py',), ('customer_control_filter_gui_test.py',)],
 }
 APP_TASKS = {'qa', 'admin', 'sample', 'host', 'control'}
 LABELS = {'host':'Shared browser host', 'qa':'QA Proof Search', 'admin':'Proof Management', 'sample':'Offline sample', 'verify':'Live registry check', 'pdfs':'Full PDF link check', 'tests':'Full release checks','coverage':'Current proof coverage report','control':'Customer control center'}
@@ -46,7 +46,7 @@ class Launcher:
         self.logoffset = 0
         self.buttons = []
         set_window_icon(root)
-        root.title('Proof Library | V2.20')
+        from version import title as _title,record_start;root.title(_title());record_start('launcher')
         root.geometry('900x760')
         root.minsize(740,650)
         root.configure(bg='#f2f5f8')
@@ -60,7 +60,8 @@ class Launcher:
         header_mark(head,'#123b50')
         titlebox=tk.Frame(head,bg='#123b50');titlebox.pack(side='left')
         tk.Label(titlebox,text='PROOF LIBRARY',font=('Segoe UI',24,'bold'),fg='white',bg='#123b50').pack(anchor='w')
-        tk.Label(titlebox,text='Quality assurance  /  One workspace',font=('Segoe UI',10),fg='#c5dce7',bg='#123b50').pack(anchor='w')
+        import version as _v
+        tk.Label(titlebox,text=f'Quality assurance  /  One workspace  /  {_v.LABEL}  ({_v.RELEASE_DATE})',font=('Segoe UI',10),fg='#c5dce7',bg='#123b50').pack(anchor='w')
         body=tk.Frame(root,bg='#f2f5f8',padx=24,pady=18);body.pack(fill='both',expand=True)
         tk.Label(body,text='Choose your workspace',font=('Segoe UI',15,'bold'),bg='#f2f5f8',fg='#183b4b').pack(anchor='w')
         cards=tk.Frame(body,bg='#f2f5f8');cards.pack(fill='x',pady=(12,12));cards.columnconfigure((0,1),weight=1,uniform='cards')

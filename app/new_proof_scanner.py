@@ -32,6 +32,7 @@ class Candidate:
     approval_date: str=""
     approval_reference: str=""
     replaces: str=''
+    form: str=''
 
 
 def index_path(stored,root):
@@ -89,6 +90,9 @@ def historical_candidates(lib,root):
     return result
 
 
+CACHED_FIELDS=('item','size','classification','description','customer','approval_date','approval_reference','replaces','form')
+
+
 def _record_folders(cache,root):
     """Customer folder of each active reviewed record, computed once per registry stamp."""
     if cache.get('folders') is None:
@@ -104,25 +108,38 @@ def _record_folders(cache,root):
 
 def suggest_existing(cache,root,c):
     """V2.21: recognise a new PDF as an updated version of one existing proof.
-    Fills only blank fields from that proof; the operator still confirms everything."""
-    pool=_record_folders(cache,root).get(c.customer.casefold(),[])
-    if not pool:return None
-    if c.item:hits=[p for p in pool if normal(p.item)==normal(c.item)]
-    else:
-        stem=' '+' '.join(re.findall(r'[0-9a-z]+',Path(c.path).stem.casefold()))+' '
-        def found(item):
-            tokens=re.findall(r'[0-9a-z]+',normal(item));key=''.join(tokens)
-            if len(key)<4:return False
-            if key.isdigit():return len(key)>=6 and re.search(r'(?<!\d)'+key+r'(?!\d)',stem) is not None
-            return ' '+' '.join(tokens)+' ' in stem
-        hits=[p for p in pool if found(p.item)]
-    if len({(normal(p.item),normal(p.classification)) for p in hits})!=1 or len(hits)!=1:return None
+    Fills only blank fields from that proof; the operator still confirms everything.
+    V2.22: "Replaces Proof ID" in the PROOF INFO block is used when it names an active
+    reviewed proof in the same customer folder."""
+    try:folder=Path(c.path).resolve().relative_to(root).parts[0].casefold()
+    except (OSError,ValueError,IndexError):return None
+    pool=_record_folders(cache,root).get(folder,[])
+    note=''
+    if c.replaces:
+        hits=[p for p in pool if p.id.upper()==c.replaces.upper()]
+        if not hits:note=f'PROOF INFO says it replaces {c.replaces}, but that is not an active proof in this customer folder. '
+        c.replaces=''
+    else:hits=[]
+    if not hits and pool:
+        if c.item:hits=[p for p in pool if normal(p.item)==normal(c.item)]
+        else:
+            stem=' '+' '.join(re.findall(r'[0-9a-z]+',Path(c.path).stem.casefold()))+' '
+            def found(item):
+                tokens=re.findall(r'[0-9a-z]+',normal(item));key=''.join(tokens)
+                if len(key)<4:return False
+                if key.isdigit():return len(key)>=6 and re.search(r'(?<!\d)'+key+r'(?!\d)',stem) is not None
+                return ' '+' '.join(tokens)+' ' in stem
+            hits=[p for p in pool if found(p.item)]
+    lead='PROOF INFO block read. ' if c.form else ''
+    if len(hits)!=1:
+        if c.status=='New' and (lead or note):c.issue=lead+note+'Check the pre-filled details and customer approval before publishing.'
+        return None
     old=hits[0]
     c.customer=old.customer
     for field,value in (('item',old.item),('classification',old.classification),('size',old.size),('description',old.description)):
         if not getattr(c,field) or (field=='classification' and c.classification=='Review'):setattr(c,field,value)
     c.replaces=old.id
-    if c.status=='New':c.issue=f'Updated version of {old.id}. Check the details, then publish to replace it; the old PDF is archived.'
+    if c.status=='New':c.issue=lead+note+f'Updated version of {old.id}. Check the details, then publish to replace it; the old PDF is archived.'
     return old
 
 
@@ -232,10 +249,14 @@ def scan(book,root,progress=lambda *a:None,stop=lambda:False,verify_known=False,
             else:
                 if cached and saved[2] is not None:
                     for field,value in saved[2].items():setattr(c,field,value)
-                else:hints(c,validate_pdf(p))
+                else:
+                    txt=validate_pdf(p);hints(c,txt)
+                    import proof_info
+                    form,source=proof_info.read(txt);proof_info.apply(c,form,source)
+                    if source:c.form=source
                 after=p.stat()
                 if (after.st_size,after.st_mtime_ns,after.st_ctime_ns,after.st_ino)!=signature:raise ValueError('File changed during extraction')
-                if len(next_pdf)<5000:next_pdf[key]=(signature,c.sha,{field:getattr(c,field) for field in ('item','size','classification','description')})
+                if len(next_pdf)<5000:next_pdf[key]=(signature,c.sha,{field:getattr(c,field) for field in CACHED_FIELDS})
                 c.historical=historical
                 c.issue='Confirm customer approval, item, classification and actual label size before publishing'
                 if age_status(c.date)!='current':c.status='Renewal required';c.issue=renewal_warning(c.date)
@@ -572,7 +593,7 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
     standalone=parent is None
     win=tk.Tk() if standalone else parent.winfo_toplevel()
     if standalone:
-        win.title('Proof Library 2.21 | Proof Monitor'); from branding import set_window_icon; set_window_icon(win); win.geometry('1200x800'); win.minsize(950,650)
+        win.title(__import__('version').title('Proof Monitor')); from branding import set_window_icon; set_window_icon(win); win.geometry('1200x800'); win.minsize(950,650)
     frame=ttk.Frame(win if standalone else parent,padding=16); frame.pack(fill='both',expand=True)
     title_row=ttk.Frame(frame); title_row.pack(fill='x')
     ttk.Label(title_row,text='New proofs',font=('Segoe UI',17,'bold')).pack(side='left')
@@ -737,9 +758,9 @@ def gui(interval=INTERVAL_SECONDS, *, parent=None, book_var=None, root_var=None,
         if not confirmed:return
         prompt_open=True
         try:
-            approved_on=simpledialog.askstring('Customer approval date','Enter the actual customer approval date (YYYY-MM-DD). Do not use today unless approved today.',parent=win)
+            approved_on=simpledialog.askstring('Customer approval date','Enter the actual customer approval date (YYYY-MM-DD). Do not use today unless approved today.'+(' Pre-filled from the PROOF INFO block; check it.' if d.approval_date else ''),initialvalue=d.approval_date,parent=win)
             if approved_on is None:return
-            evidence=simpledialog.askstring('Approval evidence','Enter the customer approval email, ticket or document reference. Keep the evidence in your approved storage.',parent=win)
+            evidence=simpledialog.askstring('Approval evidence','Enter the customer approval email, ticket or document reference. Keep the evidence in your approved storage.',initialvalue=d.approval_reference,parent=win)
             if evidence is None:return
             try:approved_on,evidence=validate_approval(approved_on,evidence,d.date)
             except ValueError as e:messagebox.showwarning('Approval information required',str(e),parent=win);return
