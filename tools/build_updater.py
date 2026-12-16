@@ -54,7 +54,11 @@ def main():
         prev.update(prev_also)
         files.append({'path': rel, 'sha256': new, 'size': (REPO / rel).stat().st_size, 'previous': prev})
         dst = out / 'payload' / rel; dst.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(REPO / rel, dst)
-    missing = sorted(set(old) - {f['path'] for f in files})
+    # V2.27: old notes and test logs are no longer shipped; app/install_cleanup.py archives them on installs.
+    from importlib.util import spec_from_file_location, module_from_spec
+    spec = spec_from_file_location('install_cleanup', REPO / 'app' / 'install_cleanup.py'); ic = module_from_spec(spec)
+    import sys; sys.modules['install_cleanup'] = ic; spec.loader.exec_module(ic)
+    missing = sorted(set(old) - {f['path'] for f in files} - set(ic.RETIRED))
     if missing: raise SystemExit(f'Files from the V2.20 updater not in this release: {missing}')
     manifest = {'schema': 1, 'product': 'Proof Library', 'target_version': version, 'source_versions': OLD + ['2.20'] + sorted(also), 'files': files}
     (out / 'update_manifest.json').write_text(json.dumps(manifest, indent=2))

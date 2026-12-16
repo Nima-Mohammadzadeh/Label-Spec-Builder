@@ -23,10 +23,30 @@ TASKS = {
     'coverage': [('coverage_audit.py',)],
     'control': [('customer_control.py',)],
     'proof': [('proof_builder_gui.py',)],
-    'tests': [('-m', 'unittest', '-v', 'test_release', 'test_incremental', 'test_monitor', 'test_v26', 'test_web_host', 'test_registry_source', 'test_bundled_restore', 'test_publish_naming', 'test_revisions', 'test_lan_setup', 'test_hosted_management', 'test_optimization', 'test_proof_age', 'test_coverage', 'test_customer_control', 'test_v219_optimization', 'test_v220_workflow', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_v223_label_specs', 'test_proof_builder', 'test_version'), ('integrated_gui_test.py',), ('integrated_gui_test.py', '--qa-only'), ('gui_smoke_test.py',), ('layout_smoke_test.py',), ('launcher_smoke_test.py',), ('auto_reload_gui_test.py',), ('publish_during_scan_test.py',), ('revision_gui_test.py',), ('lan_gui_test.py',), ('host_access_gui_test.py',), ('age_gui_test.py',), ('customer_control_gui_test.py',), ('customer_control_filter_gui_test.py',)],
+    'tests': [('-m', 'unittest', '-v', 'test_release', 'test_incremental', 'test_monitor', 'test_v26', 'test_web_host', 'test_registry_source', 'test_bundled_restore', 'test_publish_naming', 'test_revisions', 'test_lan_setup', 'test_hosted_management', 'test_optimization', 'test_proof_age', 'test_coverage', 'test_customer_control', 'test_v219_optimization', 'test_v220_workflow', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_v223_label_specs', 'test_v224_handoff', 'test_v225_workspace', 'test_v227_start_cleanup', 'test_proof_builder', 'test_version'), ('integrated_gui_test.py',), ('integrated_gui_test.py', '--qa-only'), ('gui_smoke_test.py',), ('layout_smoke_test.py',), ('launcher_smoke_test.py',), ('auto_reload_gui_test.py',), ('publish_during_scan_test.py',), ('revision_gui_test.py',), ('lan_gui_test.py',), ('host_access_gui_test.py',), ('age_gui_test.py',), ('customer_control_gui_test.py',), ('customer_control_filter_gui_test.py',)],
 }
 APP_TASKS = {'qa', 'admin', 'sample', 'host', 'control', 'proof'}
-LABELS = {'proof':'Proof Builder', 'host':'Shared browser host', 'qa':'QA Proof Search', 'admin':'Proof Management', 'sample':'Offline sample', 'verify':'Live registry check', 'pdfs':'Full PDF link check', 'tests':'Full release checks','coverage':'Current proof coverage report','control':'Customer control center'}
+LABELS = {'cleanup':'Clean up old files', 'proof':'Proof Builder', 'host':'Shared browser host', 'qa':'QA Proof Search', 'admin':'Proof Management', 'sample':'Offline sample', 'verify':'Live registry check', 'pdfs':'Full PDF link check', 'tests':'Full release checks','coverage':'Current proof coverage report','control':'Customer control center'}
+
+def host_running(url, timeout=2.0):
+    """V2.27: True when a Proof Library host already answers /health at url (local probe, no proxy)."""
+    import json, ssl, urllib.request
+    try:
+        ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ctx))
+        with opener.open(url.rstrip('/') + '/health', timeout=timeout) as r:
+            return json.loads(r.read().decode('utf-8')).get('status') == 'ok'
+    except Exception:
+        return False
+
+def configured_url():
+    import json
+    try:
+        from registry_source import CONFIG
+        from lan_setup import browser_url
+        return browser_url(json.loads(CONFIG.read_text(encoding='utf-8-sig')))
+    except Exception:
+        return 'http://127.0.0.1:8765/'
 
 def command(args):
     return [sys.executable, "-S", *args]
@@ -48,7 +68,7 @@ class Launcher:
         self.buttons = []
         set_window_icon(root)
         from version import title as _title,record_start;root.title(_title());record_start('launcher')
-        root.geometry('900x760')
+        root.geometry('900x860')
         root.minsize(740,650)
         root.configure(bg='#f2f5f8')
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -64,23 +84,23 @@ class Launcher:
         import version as _v
         tk.Label(titlebox,text=f'Quality assurance  /  One workspace  /  {_v.LABEL}  ({_v.RELEASE_DATE})',font=('Segoe UI',10),fg='#c5dce7',bg='#123b50').pack(anchor='w')
         body=tk.Frame(root,bg='#f2f5f8',padx=24,pady=18);body.pack(fill='both',expand=True)
-        tk.Label(body,text='Choose your workspace',font=('Segoe UI',15,'bold'),bg='#f2f5f8',fg='#183b4b').pack(anchor='w')
-        cards=tk.Frame(body,bg='#f2f5f8');cards.pack(fill='x',pady=(12,12));cards.columnconfigure((0,1),weight=1,uniform='cards')
-        for idx,key,desc in [(0,'qa','Search and open approved proofs.\nRead-only access with new-proof alerts.'),(1,'admin','Review new proofs, publish records\nand manage passive monitoring.')]:
-            card=tk.Frame(cards,bg='white',highlightbackground='#d5e1e7',highlightthickness=1,padx=16,pady=16);card.grid(row=0,column=idx,sticky='nsew',padx=(0,6) if idx==0 else (6,0))
-            tk.Label(card,text=LABELS[key],font=('Segoe UI',13,'bold'),bg='white',fg='#153a4f').pack(anchor='w')
-            tk.Label(card,text=desc,font=('Segoe UI',10),justify='left',bg='white',fg='#536875').pack(anchor='w',pady=(8,14))
-            b=self.button(card,'Open '+('QA lookup' if key=='qa' else 'management'),key, primary=key=='qa');b.pack(fill='x')
-            if key=='qa': b.focus_set()
-        hostcard=tk.Frame(body,bg='white',highlightbackground='#d5e1e7',highlightthickness=1,padx=16,pady=14);hostcard.pack(fill='x',pady=(0,12))
-        tk.Label(hostcard,text='Shared room access',font=('Segoe UI',13,'bold'),bg='white',fg='#153a4f').pack(anchor='w')
+        startcard=tk.Frame(body,bg='white',highlightbackground='#1a5fb4',highlightthickness=2,padx=16,pady=12);startcard.pack(fill='x',pady=(0,12))
+        tk.Label(startcard,text='Start Proof Library',font=('Segoe UI',13,'bold'),bg='white',fg='#153a4f').pack(anchor='w')
+        tk.Label(startcard,text='One click: tidies up old files, starts the shared host if it is not running, and opens the workspace.',font=('Segoe UI',10),bg='white',fg='#536875',wraplength=700,justify='left').pack(anchor='w',pady=(4,8))
+        self.start_button=ttk.Button(startcard,text='Start everything',style='Primary.TButton',command=self.start_everything);self.start_button.pack(fill='x');self.buttons.append(self.start_button)
+        partsbar=tk.Frame(body,bg='#f2f5f8');partsbar.pack(fill='x')
+        tk.Label(partsbar,text='Or open one part',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
         self.host_summary=tk.StringVar(value='Browser hosting • configure for the encoding room')
-        tk.Label(hostcard,textvariable=self.host_summary,font=('Segoe UI',10),bg='white',fg='#536875',wraplength=700,justify='left').pack(anchor='w',pady=(4,10))
-        self.button(hostcard,'Start shared browser host','host',primary=True).pack(fill='x')
-        self.workspace_button=ttk.Button(hostcard,text='Open the one-page workspace in your browser (host must be running)',command=self.open_workspace);self.workspace_button.pack(fill='x',pady=(6,0));self.buttons.append(self.workspace_button)
-        self.button(body,'Customer control center — renewals, missing items & approvals','control').pack(fill='x',pady=(0,8))
-        self.button(body,'Proof builder — make a new customer proof with label snippet and encoding breakdown','proof').pack(fill='x',pady=(0,8))
-        self.spec_button=ttk.Button(body,text='Label Spec Builder — lay out a new label and print its proof sheet',command=self.open_label_specs);self.spec_button.pack(fill='x',pady=(0,8));self.buttons.append(self.spec_button)
+        tk.Label(partsbar,textvariable=self.host_summary,font=('Segoe UI',9),bg='#f2f5f8',fg='#536875').pack(side='right')
+        parts=tk.Frame(body,bg='#f2f5f8');parts.pack(fill='x',pady=(6,8));parts.columnconfigure((0,1),weight=1,uniform='parts')
+        grid=lambda w,r,c:w.grid(row=r,column=c,sticky='ew',padx=(0,4) if c==0 else (4,0),pady=3)
+        grid(self.button(parts,'QA Proof Search (read-only)','qa'),0,0)
+        grid(self.button(parts,'Proof Management (publish)','admin'),0,1)
+        grid(self.button(parts,'Start shared browser host only','host'),1,0)
+        self.workspace_button=ttk.Button(parts,text='Open the workspace (host running)',command=self.open_workspace);grid(self.workspace_button,1,1);self.buttons.append(self.workspace_button)
+        grid(self.button(parts,'Customer control center','control'),2,0)
+        grid(self.button(parts,'Proof builder (two-page proof)','proof'),2,1)
+        self.spec_button=ttk.Button(parts,text='Label Spec Builder (this PC only)',command=self.open_label_specs);self.spec_button.grid(row=3,column=0,columnspan=2,sticky='ew',pady=3);self.buttons.append(self.spec_button)
         setupbar=tk.Frame(body,bg='#f2f5f8');setupbar.pack(fill='x',pady=(4,5))
         tk.Label(setupbar,text='Setup & access',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
         self.setup_toggle=ttk.Button(setupbar,text='Show settings',command=self.toggle_setup);self.setup_toggle.pack(side='right');self.buttons.append(self.setup_toggle)
@@ -94,16 +114,57 @@ class Launcher:
         maintenance=tk.Frame(body,bg='#f2f5f8');maintenance.pack(fill='x',pady=(16,5))
         tk.Label(maintenance,text='Verification & support',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
         self.toggle=ttk.Button(maintenance,text='Show tools',command=self.toggle_tools);self.toggle.pack(side='right')
-        self.tools=tk.Frame(body,bg='#f2f5f8');self.tools.columnconfigure((0,1),weight=1)
+        self.tools=tk.Frame(body,bg='#f2f5f8');self.tools.columnconfigure((0,1,2),weight=1,uniform='tools')
         for i,key in enumerate(('verify','tests','pdfs','sample','coverage')):
-            self.button(self.tools,LABELS[key],key).grid(row=i//2,column=i%2,sticky='ew',padx=4,pady=3)
-        ttk.Button(self.tools,text='Create desktop shortcut',command=self.shortcut).grid(row=3,column=0,columnspan=2,sticky='ew',padx=4,pady=3)
+            self.button(self.tools,LABELS[key],key).grid(row=i//3,column=i%3,sticky='ew',padx=4,pady=3)
+        self.cleanup_button=ttk.Button(self.tools,text=LABELS['cleanup'],command=self.cleanup);self.cleanup_button.grid(row=1,column=2,sticky='ew',padx=4,pady=3);self.buttons.append(self.cleanup_button)
+        self.undo_button=ttk.Button(self.tools,text='Undo last cleanup',command=self.undo_cleanup);self.undo_button.grid(row=2,column=0,sticky='ew',padx=4,pady=3);self.buttons.append(self.undo_button)
+        ttk.Button(self.tools,text='Create desktop shortcut',command=self.shortcut).grid(row=2,column=1,sticky='ew',padx=4,pady=3)
         footer=tk.Frame(body,bg='#f2f5f8');footer.pack(side='bottom',fill='x',pady=(10,0))
         self.status=tk.StringVar(value='Ready • Bundled libraries verified')
         tk.Label(footer,textvariable=self.status,bg='#f2f5f8',fg='#536875',font=('Segoe UI',10),anchor='w',wraplength=650,justify='left').pack(side='left',fill='x',expand=True)
         ttk.Button(footer,text='Exit',command=self.close).pack(side='right')
         self.output=tk.Text(body,height=7,wrap='word',font=('Consolas',9),bg='white',fg='#23404f',state='disabled',relief='flat',padx=8,pady=8)
         self.output.pack(fill='both',expand=True,pady=(6,0));self.output.pack_forget()
+    def tidy(self,ask=True,starting=False):
+        """V2.27: move files this version no longer needs into _Archive (never deletes). Returns False if the user cancels."""
+        import install_cleanup as ic
+        try:items=ic.find()
+        except Exception as exc:self.status.set('Cleanup check skipped: '+str(exc));return True
+        if not items:return True
+        if ask:
+            choice=messagebox.askyesnocancel(LABELS['cleanup'],ic.summary(items)+'\n\nMove them to the _Archive folder? Nothing is deleted, and Undo last cleanup puts them back.\n\nYes: tidy up\nNo: leave them for now'+('\n\nCancel: do not start' if starting else ''),parent=self.root)
+            if choice is None:return False
+            if not choice:return True
+        try:
+            archive,n,total=ic.clean(items=items)
+            self.status.set(f'Moved {n} unneeded item(s) to {archive}. Undo last cleanup puts them back.')
+        except Exception as exc:messagebox.showerror(LABELS['cleanup'],'Cleanup stopped: '+str(exc),parent=self.root)
+        return True
+    def cleanup(self):
+        if self.task:return
+        import install_cleanup as ic
+        if not ic.find():
+            messagebox.showinfo(LABELS['cleanup'],ic.summary([]),parent=self.root);self.status.set('Nothing to clean up');return
+        self.tidy()
+    def undo_cleanup(self):
+        if self.task:return
+        import install_cleanup as ic
+        found=ic.archives()
+        if not found:messagebox.showinfo('Undo last cleanup','There is no cleanup to undo.',parent=self.root);return
+        if not messagebox.askyesno('Undo last cleanup','Put back everything moved to\n'+str(found[-1])+' ?',parent=self.root):return
+        n,skipped=ic.restore(found[-1])
+        msg=f'Restored {n} item(s).'+(('\nNot restored (a file with that name exists):\n'+'\n'.join(skipped[:10])) if skipped else '')
+        messagebox.showinfo('Undo last cleanup',msg,parent=self.root);self.status.set(f'Restored {n} item(s) from the last cleanup')
+    def start_everything(self):
+        """V2.27 one-click start: tidy up, start the host if it is not already answering, open the workspace."""
+        import webbrowser
+        if self.task:return
+        if not self.tidy(starting=True):self.status.set('Start cancelled');return
+        url=configured_url()
+        if host_running(url):
+            webbrowser.open(url);self.status.set('Host already running. Opened the workspace: '+url);return
+        self.start('host',confirm=False)
     def open_label_specs(self):
         """Open the bundled builder in the default browser. It runs offline; the shared host also serves it at /label-spec."""
         import webbrowser
@@ -126,7 +187,9 @@ class Launcher:
         webbrowser.open(url);self.status.set('Opened '+url+' - start the shared browser host first if the page does not load.')
     def toggle_setup(self):
         if self.setup.winfo_manager():self.setup.pack_forget();self.setup_toggle.configure(text='Show settings')
-        else:self.setup.pack(fill='x',after=self.setup_toggle.master);self.setup_toggle.configure(text='Hide settings')
+        else:
+            if self.tools.winfo_manager():self.toggle_tools()  # V2.27: one section open at a time so the window fits
+            self.setup.pack(fill='x',after=self.setup_toggle.master);self.setup_toggle.configure(text='Hide settings')
     def update_host_summary(self):
         try:
             import json
@@ -197,12 +260,21 @@ class Launcher:
         b=ttk.Button(parent,text=label,style='Primary.TButton' if primary else 'TButton',command=lambda:self.start(key));self.buttons.append(b);return b
     def toggle_tools(self):
         if self.tools.winfo_manager(): self.tools.pack_forget();self.toggle.config(text='Show tools')
-        else: self.tools.pack(fill='x',after=self.toggle.master);self.toggle.config(text='Hide tools')
+        else:
+            if self.setup.winfo_manager():self.toggle_setup()
+            self.tools.pack(fill='x',after=self.toggle.master);self.toggle.config(text='Hide tools')
     def append(self,text):
         self.output.configure(state='normal');self.output.insert('end',text);self.output.see('end');self.output.configure(state='disabled')
-    def start(self,key):
+    def start(self,key,confirm=True):
         if self.task: return
-        if key=='host':
+        if key=='host' and not confirm:
+            try:
+                from web_host import settings, CONFIG
+                address,*_=settings(CONFIG)
+                if address.is_loopback and not messagebox.askyesno('Start Proof Library','This PC is set up to host for itself only, so other PCs cannot reach it.\n\nStart it here anyway? (Choose No, then Setup & access > Configure room network access, to share it with the room.)',parent=self.root):
+                    self.status.set('Start cancelled');return
+            except Exception as exc:messagebox.showerror('Hosting settings',str(exc),parent=self.root);return
+        elif key=='host':
             from web_host import settings, CONFIG
             from lan_setup import browser_url
             import json
@@ -266,7 +338,7 @@ class Launcher:
         self.root.destroy()
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--qa-only',action='store_true',help='Direct QA launch for a workstation shortcut');p.add_argument('--host',action='store_true');p.add_argument('--host-only',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--qa-only',action='store_true',help='Direct QA launch for a workstation shortcut');p.add_argument('--host',action='store_true');p.add_argument('--host-only',action='store_true');p.add_argument('--start',action='store_true',help='Open the launcher and press Start everything');a=p.parse_args()
     from bundled_runtime import bootstrap
     root=None; splash=None
     if not (a.host or a.host_only or a.qa_only):
@@ -282,6 +354,9 @@ def main():
         return subprocess.call(command(['web_host.py']+(['--host-only'] if a.host_only else ['--open-browser'])),cwd=APP)
     if a.qa_only:
         return subprocess.call(command(TASKS['qa'][0]),cwd=APP)
-    splash.destroy();Launcher(root);root.deiconify();root.mainloop();return 0
+    splash.destroy();ui=Launcher(root);root.deiconify()
+    if a.start:root.after(300,ui.start_everything)
+    else:ui.start_button.focus_set()
+    root.mainloop();return 0
 
 if __name__=='__main__':raise SystemExit(main())

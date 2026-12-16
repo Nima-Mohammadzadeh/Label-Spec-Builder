@@ -4,9 +4,9 @@ import csv, os, platform
 from datetime import datetime
 from pathlib import Path
 
-VERSION = '2.26.0'
-RELEASE_DATE = '2026-12-15'
-RELEASE_NAME = 'Edit any item on the label'
+VERSION = '2.27.0'
+RELEASE_DATE = '2026-12-16'
+RELEASE_NAME = 'Start everything in one click and tidy the install folder'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']

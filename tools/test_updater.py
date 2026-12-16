@@ -47,13 +47,28 @@ with tempfile.TemporaryDirectory() as t:
     check(f'V2.20 -> V{TARGET} installs every manifest file; config, registry and bundled packages unchanged',
           r.returncode == 0 and f'UPDATED SUCCESSFULLY to V{TARGET}' in r.stdout and shipped_ok and protected and vendor, r.stdout + r.stderr)
     same = all(after[k] == hashlib.sha256((REPO / k).read_bytes()).hexdigest() for k in after
-               if (REPO / k).is_file() and not k.startswith('app/_vendor/') and k not in ('Host_Configuration.json',))
+               if (REPO / k).is_file() and not k.startswith('app/_vendor/') and k not in ('Host_Configuration.json', 'README.md'))  # README.md is not shipped by the updater
     check('Updated install matches the release source file for file', same)
     t2 = subprocess.run([sys.executable, '-m', 'unittest', 'test_version', 'test_v221_cleanup', 'test_v222_proof_info', 'test_v2221_proof_form', 'test_proof_builder', 'test_v220_workflow'],
                         cwd=inst / 'app', capture_output=True, text=True, env=dict(os.environ, PYTHONPATH='_vendor'))
     check('New release tests pass inside the updated install', t2.returncode == 0, t2.stderr[-1500:])
     r = run(inst, '--yes'); check(f'Re-running on V{TARGET} is a no-op', r.returncode == 0 and 'Already at this version' in r.stdout and tree(inst) == after, r.stdout)
     r = run(inst, '--rollback', '--yes'); check('Rollback restores the exact V2.20 files', r.returncode == 0 and tree(inst) == before, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as t:  # V2.27: tidy-up after updating keeps the install updatable and rollback-able
+    inst = fresh(t); before = tree(inst); r = run(inst, '--yes'); updated = tree(inst)
+    env = dict(os.environ, LOCALAPPDATA=str(Path(t) / 'appdata'))
+    c = subprocess.run([sys.executable, '-S', str(inst / 'app' / 'install_cleanup.py'), '--install-dir', str(inst), '--apply'], capture_output=True, text=True, env=env)
+    spec = __import__('importlib.util').util.spec_from_file_location('install_cleanup', REPO / 'app' / 'install_cleanup.py')
+    ic = __import__('importlib.util').util.module_from_spec(spec); sys.modules['install_cleanup'] = ic; spec.loader.exec_module(ic)
+    cleaned = tree(inst); manifest = json.loads((UPD / 'update_manifest.json').read_text())
+    gone = all(rel not in cleaned for rel in ic.RETIRED) and any(rel in before for rel in ic.RETIRED)
+    kept = all(cleaned.get(f['path']) == f['sha256'] for f in manifest['files']) and all(cleaned[k] == before[k] for k in ('Host_Configuration.json', 'app/Proof_Registry_Optimized.xlsx'))
+    check('Clean up old files after updating moves only retired files to _Archive', c.returncode == 0 and gone and kept and
+          {k for k in updated if k not in cleaned} == {k for k in ic.RETIRED if k in updated}, c.stdout + c.stderr)
+    r = run(inst, '--yes'); check('Updater still recognises the tidied install', r.returncode == 0 and 'Already at this version' in r.stdout, r.stdout + r.stderr)
+    u = subprocess.run([sys.executable, '-S', str(inst / 'app' / 'install_cleanup.py'), '--install-dir', str(inst), '--undo-last'], capture_output=True, text=True, env=env)
+    check('Undo last cleanup restores the install exactly', u.returncode == 0 and tree(inst) == updated, u.stdout + u.stderr)
 
 with tempfile.TemporaryDirectory() as t:
     inst = fresh(t); p = inst / 'app' / 'web_ui.py'; p.write_text(p.read_text() + '\n# local edit\n'); before = tree(inst)
