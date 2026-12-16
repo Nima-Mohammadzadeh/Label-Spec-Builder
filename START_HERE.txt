@@ -1,0 +1,32 @@
+PROOF LIBRARY - START HERE
+==========================
+Version: see app\version.py, the launcher title or http://<host>:<port>/health.
+What changed in this release: WHAT_IS_NEW_V3_1.txt
+Older releases: docs\RELEASE_HISTORY.md
+
+EVERY DAY
+Double-click the "Proof Library" desktop shortcut (or Launch_Proof_Library.bat)
+and press "Start everything". It tidies up old files, starts the shared host
+if it is not already running, and opens the one-page workspace.
+Everything else is in the right-click menu (or the "... More" button).
+Other encoding-room PCs just open the host's address in Edge or Chrome.
+
+FIRST-TIME SETUP (host PC)
+1. Install Python 3.10 or newer for Windows (default options, Tcl/Tk ticked).
+2. Copy the whole Proof Library folder to a local folder, e.g. C:\ProofLibrary.
+3. Launch_Proof_Library.bat > Setup & access:
+   - Check / change shared registry source (normally
+     Z:\Proofs\_Proof_Registry\Proof_Registry.xlsx),
+   - Configure room network access (IT applies the firewall rule),
+   - Configure hosted access (read-only or QA + protected management).
+4. right-click > Create desktop shortcut.
+Full guide: docs\SETUP_AND_HOSTING.md. Daily use: docs\DAILY_WORKFLOW.md.
+
+UPGRADING
+Use the in-place updater for the new version (READ_ME_FIRST.txt inside it).
+It keeps your registry, customer-control and host settings and has rollback.
+Do not restore the bundled registry for a routine upgrade.
+
+IMPORTANT
+Test a new release on the real host and from a second PC before the whole
+department uses it. Only one place publishes at a time.

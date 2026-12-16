@@ -1,0 +1,11 @@
+{
+  "bind": "127.0.0.1",
+  "port": 8765,
+  "lan_approved": false,
+  "allowed_clients": [],
+  "proof_root": "Z:\\Proofs",
+  "workbook": "",
+  "tls_certificate": "",
+  "tls_private_key": "",
+  "host_access": "read-only"
+}
