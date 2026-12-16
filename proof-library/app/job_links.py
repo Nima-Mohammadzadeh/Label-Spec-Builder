@@ -1,4 +1,4 @@
-"""Job numbers -> proofs (V3.2), ready for Job Manager.
+"""Job numbers -> proofs (V3.3), ready for Job Manager.
 
 Job Manager does not send job numbers yet. Until it does, a job is linked to its proof by a row in
 <proof root>\\_Job_Links\\Job_Links.csv (Job Manager can write this file later, or someone can fill it in):

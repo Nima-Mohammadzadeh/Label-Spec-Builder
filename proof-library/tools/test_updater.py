@@ -5,8 +5,8 @@ import filecmp, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 UPD, BASE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-EXTRA = dict((x.split('=', 1) if '=' in x else ('2.22.0', x)) for x in sys.argv[3:])
-EXTRA = {v: Path(f).resolve() for v, f in EXTRA.items()}
+EXTRA = [(x.split('=', 1) if '=' in x else ('2.22.0', x)) for x in sys.argv[3:]]
+EXTRA = [(v, Path(f).resolve()) for v, f in EXTRA]  # V3.3: a version may appear more than once
 REPO = Path(__file__).resolve().parents[1]
 TARGET = re.search(r"^VERSION\s*=\s*'([\d.]+)'", (REPO / 'app' / 'version.py').read_text(), re.M).group(1)
 SUPPORTED = json.loads((UPD / 'update_manifest.json').read_text())['source_versions']
@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as t:
     inst = fresh(t); (inst / 'app' / 'launcher.py').write_text((inst / 'app' / 'launcher.py').read_text().replace("V2.20'", "V2.16'"))
     r = run(inst, '--dry-run'); check('Unsupported V2.16 refused', r.returncode == 1 and ('supports V' + ', V'.join(SUPPORTED) + ' only') in r.stderr, r.stderr)
 
-for ver, folder in sorted(EXTRA.items()):
+for ver, folder in sorted(EXTRA):
     with tempfile.TemporaryDirectory() as t:
         inst = Path(t) / 'Proof Library'; shutil.copytree(folder, inst); before = tree(inst)
         r = run(inst, '--yes'); after = tree(inst)

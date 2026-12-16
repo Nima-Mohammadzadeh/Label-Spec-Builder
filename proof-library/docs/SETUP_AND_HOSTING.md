@@ -96,7 +96,7 @@ In both modes, room PCs can save shared label specs to `<proof root>\_Label_Spec
 publish. To make the host strictly read-only, set `label_specs_shared` and `proof_handoff` to `false` (see the
 reference below).
 
-**Temporary admin sign-in (V3.2).** Until Proof Library is joined up with Job Manager, administrators sign in
+**Temporary admin sign-in (V3.3).** Until Proof Library is joined up with Job Manager, administrators sign in
 with user `Admin` and password `ADMIN1234`. It is a shared, easy-to-guess password, so keep the host on the
 room network only. To use the password set in Setup & access instead, add `"temporary_admin_login": false`
 to `Host_Configuration.json` and restart the host.

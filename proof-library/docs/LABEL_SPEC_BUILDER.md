@@ -67,7 +67,7 @@ nudge it (buttons or arrow keys, Shift = 10x), center it or snap it to an edge, 
 remove it. Styles are kept in the spec's `sty` field, and sizes and positions use the same
 offsets as dragging, so they carry onto the spec sheet and the proof.
 
-**Bogle (V3.2).** The Font list includes **Bogle** and **Bogle Black**. The six Bogle files (Regular, Bold, Black and
+**Bogle (V3.3).** The Font list includes **Bogle** and **Bogle Black**. The six Bogle files (Regular, Bold, Black and
 their italics) are bundled in `app/web/fonts` and loaded by the builder page, so every PC shows them without
 installing anything. The label snippet on the filled proof PDF embeds the Bogle faces it uses. Bogle is a licensed
 font: keep it inside the team's app. To add another font, put its `.otf` files in `app/web/fonts`, add `@font-face`

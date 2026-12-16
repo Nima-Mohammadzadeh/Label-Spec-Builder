@@ -28,7 +28,7 @@ def verify_password(password,record):
     actual=hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(record['salt']),ITERATIONS).hex()
     return hmac.compare_digest(actual,record['digest'])
 
-# V3.2 (Brett, 2026-12-16): until Proof Library is joined up with Job Manager, admins sign in with
+# V3.3 (Brett, 2026-12-16): until Proof Library is joined up with Job Manager, admins sign in with
 # user "Admin" and password "ADMIN1234". Set "temporary_admin_login": false in Host_Configuration.json
 # to go back to the management password set in Setup & access.
 TEMP_USER='Admin'

@@ -21,7 +21,7 @@ def _val(params, key, limit=250):
 def search(lib, params, today=None, root=None):
     """Same rules as the QA search page: approved proofs only, same filters, sorting and paging.
 
-    V3.2: the search box also takes a job number (or ?job=). Jobs are linked to proofs in
+    V3.3: the search box also takes a job number (or ?job=). Jobs are linked to proofs in
     <proof root>\\_Job_Links\\Job_Links.csv until Job Manager sends them (see job_links.py)."""
     from proof_lookup import matches, ID_RE
     from registry_source import approved

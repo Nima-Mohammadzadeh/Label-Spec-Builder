@@ -7,6 +7,10 @@ moves the old copies out of the install folder into `_Archive`. The current guid
 The V2.19 and V2.20 test logs (`app\RELEASE_TEST_RESULTS.txt`, `app\V2_19_TEST_LOG.txt`, `app\V2_20_FULL_TEST_LOG.txt`)
 are kept in the project's git history.
 
+## WHAT_IS_NEW_V3_2.txt
+
+V3.2.0 was a try-out build of the V3.3.0 changes (see `WHAT_IS_NEW_V3_3.txt`); its notes were folded into V3.3.0.
+
 ## WHAT_IS_NEW_V3_1.txt
 
 ```text

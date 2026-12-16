@@ -1,7 +1,7 @@
 """Build the in-place updater package for the version in app/version.py.
 
 Usage: python tools/build_updater.py --baseline <extracted V2.20 full release folder> --out <folder>
-       [--also 2.22.0=<V2.22.0 release folder> ...]
+       [--also 2.22.0=<V2.22.0 release folder> ...]   (repeat a version for several builds of it)
 
 Payload = every shipped file that differs from the V2.20 baseline, plus every
 file the V2.20 updater touched (so V2.17-V2.19 installs reach the new version in
@@ -32,7 +32,9 @@ def shipped(root):
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--baseline', required=True); a.add_argument('--out', required=True)
     a.add_argument('--also', action='append', default=[], help='VERSION=FOLDER of another supported release'); a = a.parse_args()
-    also = {v: Path(f) for v, f in (x.split('=', 1) for x in a.also)}
+    also = {}
+    for v, f in (x.split('=', 1) for x in a.also):
+        also.setdefault(v, []).append(Path(f))  # V3.3: a version may be given more than once (several builds)
     base = Path(a.baseline)
     version = re.search(r"^VERSION\s*=\s*'([\d.]+)'", (REPO / 'app' / 'version.py').read_text(), re.M).group(1)
     old = {f['path']: f for f in json.loads((REPO / 'updater' / 'v2_20_manifest.json').read_text())['files']}
@@ -44,8 +46,9 @@ def main():
         new = sha(REPO / rel)
         b = base / rel
         prev20 = sha(b) if b.is_file() else 'missing'
-        prev_also = {v: (sha(f / rel) if (f / rel).is_file() else 'missing') for v, f in also.items()}
-        if new == prev20 and rel not in old and all(new == h for h in prev_also.values()):
+        builds = {v: sorted({sha(f / rel) if (f / rel).is_file() else 'missing' for f in fs}) for v, fs in also.items()}
+        prev_also = {v: hs[0] if len(hs) == 1 else hs for v, hs in builds.items()}
+        if new == prev20 and rel not in old and all(hs == [new] for hs in builds.values()):
             continue
         if rel in old and old[rel]['sha256'] != prev20:
             raise SystemExit(f'V2.20 manifest and baseline disagree: {rel}')

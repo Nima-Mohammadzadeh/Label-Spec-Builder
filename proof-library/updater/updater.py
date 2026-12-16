@@ -86,9 +86,11 @@ def validate_manifest(manifest: dict) -> None:
         if not re.fullmatch(r'[0-9a-f]{64}',row.get('sha256','')):raise UpdateError('Invalid payload SHA256: '+str(rel))
         if not isinstance(row.get('previous'),dict):raise UpdateError('Missing previous-version hashes')
         for v in manifest['source_versions']:
-            prior=row['previous'].get(v,'missing')
-            if prior!='missing' and not re.fullmatch('[0-9a-f]{64}',str(prior)):
-                raise UpdateError('Invalid previous SHA256: '+str(rel))
+            # V3.3: a version can list several verified builds (a list of hashes); 'missing' = file absent.
+            priors=row['previous'].get(v,'missing')
+            for prior in (priors if isinstance(priors,list) and priors else [priors]):
+                if prior!='missing' and not re.fullmatch('[0-9a-f]{64}',str(prior)):
+                    raise UpdateError('Invalid previous SHA256: '+str(rel))
             if v not in row['previous']:raise UpdateError('Incomplete version hash set: '+str(rel))
 
 def read_manifest() -> dict:
@@ -159,14 +161,14 @@ def inspect_plan(root: Path, manifest: dict, version: str):
     plan=[]
     for entry in manifest['files']:
         rel=safe_relative(entry['path']);dst=valid_under_root(root,rel)
-        expected=entry['previous'][version]
+        expected=entry['previous'][version];expected=expected if isinstance(expected,list) else [expected]
         source=SCRIPT_DIR/'payload'/rel
         if not source.is_file() or digest_file(source)!=entry['sha256']:
             raise UpdateError('Payload missing or corrupted: '+entry['path'])
         actual=digest_file(dst) if dst.exists() else 'missing'
         if actual==entry['sha256']:
             continue   # Target content already installed; harmless no-op.
-        if actual!=expected:
+        if actual not in expected:
             raise UpdateError('Installed file does not match a verified '+version+' release: '+entry['path']+' (no changes made).')
         if dst.exists() and not dst.is_file():raise UpdateError('Expected a regular file: '+str(dst))
         plan.append((entry,rel,dst,source,actual))

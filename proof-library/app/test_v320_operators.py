@@ -1,6 +1,6 @@
-"""V3.2.0: the browser app is easier for operators.
+"""V3.3.0: the browser app is easier for operators.
 
-Static checks on app/web (the behaviour itself was checked in a browser; see WHAT_IS_NEW_V3_2.txt).
+Static checks on app/web (the behaviour itself was checked in a browser; see WHAT_IS_NEW_V3_3.txt).
 """
 import ipaddress, json, re, shutil, tempfile, unittest
 from pathlib import Path

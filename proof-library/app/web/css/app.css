@@ -94,7 +94,7 @@ details.panel summary{cursor:pointer;font-weight:600}
 .ws-frame iframe.popout{position:fixed;inset:0;width:100vw;height:100vh!important;z-index:100;border:0;border-radius:0;margin:0}
 body.popout-open{overflow:hidden}
 
-/* V3.2: easier for operators */
+/* V3.3: easier for operators */
 .ws-step{border-radius:8px;padding:9px 11px;margin:10px 0 4px;font-size:13.5px;border-left:4px solid}
 .ws-step b{display:block;font-weight:600;margin-bottom:2px}
 .ws-step.ok{background:var(--ok-bg);color:var(--ok)}.ws-step.warn{background:var(--warn-bg);color:var(--warn)}.ws-step.bad{background:var(--bad-bg);color:var(--bad)}

@@ -147,7 +147,7 @@
       flash(`Saved ${name}. Open it in Acrobat to add photos, printer settings and the signature.`);
     } catch (e) { flash("Couldn't fill the Proof Template on the host. Use Proof template data instead."); }
   }
-  /* V3.2: bundled fonts (app/web/fonts) as data: URLs, so the label image below draws them too. */
+  /* V3.3: bundled fonts (app/web/fonts) as data: URLs, so the label image below draws them too. */
   const fontData = {};
   async function fontFaces(svg) {
     if (!/Bogle/.test(svg)) return "";

@@ -13,7 +13,7 @@ Everything happens on that one page. Pick a tab across the top.
 | Reports | Admin | CSV downloads (artwork age, coverage, customer actions, follow-up history). |
 
 The admin tabs only appear when the host runs with management turned on. Until someone signs in
-they are folded into one **Admin** tab (since V3.2), so operators only see Find a proof and
+they are folded into one **Admin** tab (since V3.3), so operators only see Find a proof and
 Build a proof, with just the search box. Signing in there (user `Admin`, password `ADMIN1234` for now) shows the four
 admin tabs, the review shortcut chips and More filters; **Sign out** (top right) folds them back. The tab counts (on hold, new PDFs, overdue
 follow-ups) show after sign-in and refresh every 15 seconds.
