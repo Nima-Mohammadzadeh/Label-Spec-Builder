@@ -2,8 +2,8 @@
 
 The Label Spec Builder lays out a new RFID label and produces a proof sheet for
 the customer to approve. It is bundled with Proof Library as
-`app/assets/label_spec_builder.html`, plus a small integration script
-`app/assets/label_spec_bridge.js`.
+`app/web/label-spec/label_spec_builder.html`, plus a small integration script
+`app/web/label-spec/label_spec_bridge.js`.
 
 ## Where to open it
 

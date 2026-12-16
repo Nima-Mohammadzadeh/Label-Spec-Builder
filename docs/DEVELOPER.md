@@ -7,7 +7,7 @@ For anyone changing Proof Library's code, running its tests, or preparing a rele
 These shape almost every module, so keep them when you change things:
 
 - **Standard library plus vendored packages only.** Tkinter for the desktop, `http.server` for the browser host,
-  plain HTML/CSS/JS for browser pages (the Spec Builder is one self-contained HTML file), no frameworks or
+  plain HTML/CSS/JS for the browser app in `app/web` (see [HTML_APP.md](HTML_APP.md)), no frameworks or
   external web assets. openpyxl, et_xmlfile, pypdf and typing_extensions are vendored
   in `app/_vendor` and loaded by `bundled_runtime.py`. Nothing is ever pip-installed at runtime.
 - **The Excel workbook is the database.** The master registry is an `.xlsx` on the proof share. Reads use a fast
@@ -31,13 +31,15 @@ templates/Proof_Template.pdf    fillable two-page Printing & Encoding Proof (bui
 *.txt                           release notes and verification logs from each version (historical)
 app/
   _vendor/                      vendored third-party packages (do not edit)
-  assets/                       icons and images, plus label_spec_builder.html and label_spec_bridge.js
+  assets/                       icons and images
+  web/                          the browser app (V3.0): index.html, css/, js/, label-spec/ (Spec Builder)
   Proof_Registry_Optimized.xlsx bundled sample / first-install registry (808 reviewed proofs)
   *.py                          application modules (below)
   test_*.py                     unittest suites
   *_gui_test.py, *_smoke_test.py  desktop GUI checks, run as scripts
 updater/                        in-place updater source (bat scripts, updater.py, baseline manifest)
-tools/                          build_updater.py, test_updater.py (updater), build_proof_template.py (template PDF)
+tools/                          build_updater.py, test_updater.py (updater), build_proof_template.py (template PDF),
+                                dev_server.py (run the app locally on sample data)
 ```
 
 ## Modules
@@ -54,10 +56,11 @@ tools/                          build_updater.py, test_updater.py (updater), bui
 | `epc_engine.py` | EPC encoding and decoding: SGTIN-96, SSCC-96, USDOD-96, GRAI-96, GRAI-170, GIAI-96, GIAI-202. |
 | `encoding_breakdown.py` | Turns an EPC into the proof's Encoding Breakdown rows (tag URI, bit map, field table, first five tags). |
 | `proof_builder.py`, `proof_builder_gui.py` | Desktop Proof Builder: fills `templates/Proof_Template.pdf` with job details, label snippet, and encoding breakdown. |
-| `label_specs.py` | Host side of the Label Spec Builder: shared specs in `<root>/_Label_Specs` (atomic writes, `_Deleted` on delete), proof template data. |
+| `label_specs.py` | Host side of the Label Spec Builder (`app/web/label-spec`): shared specs in `<root>/_Label_Specs` (atomic writes, `_Deleted` on delete), proof template data. |
 | `proof_handoff.py` | Proofs on hold (V2.24): assigns the Proof ID, fills the template, stores `_Proofs_On_Hold/<id>/` (`proof.pdf`, `job.json`, `versions/`), and approve-and-publish (replace included) or cancel. |
 | `handoff_gui.py` | Desktop *Proofs on hold* window in the Proof Monitor. |
-| `workspace.py` | One-page browser workspace (V2.25): page, script, style, `/api/search`, `/api/proof/<id>`, and `/embed.js`. |
+| `workspace.py` | JSON for the Find a proof tab (`/api/search`, `/api/proof/<id>`), admin tab counts, and `/embed.js` for the classic pages. |
+| `web_api.py` | V3.0 JSON API behind the admin tabs of the HTML app (`/manage/api/...`): new PDFs, proofs on hold, follow-ups. |
 | `proof_cleanup.py` | V2.21 duplicate cleanup: moves verified-redundant copies to `_Cleanup/<timestamp>/` with `cleanup_log.csv`, and restores a batch. |
 | `monitor_state.py` | Session-scoped "new proof" notifications, no GUI or workbook dependencies. |
 | `proof_age.py` | Date parsing and two-year anniversary screening. |
@@ -69,7 +72,7 @@ tools/                          build_updater.py, test_updater.py (updater), bui
 | `install_registry.py`, `restore_bundled.py` | Guarded installation of the bundled registry (preview, backup, typed confirmation). |
 | `lan_setup.py` | Room network dialog: private address and CIDR validation, firewall command text. |
 | `hosted_management.py` | Hosted access dialog, password hashing (PBKDF2), sessions, CSRF, and the browser management pages. |
-| `web_host.py` | The browser host: `ThreadingHTTPServer` with client allowlist, optional TLS, registry cache, and all routes (workspace, classic QA, Spec Builder, `/health`, `/manage/*`). |
+| `web_host.py` | The browser host: `ThreadingHTTPServer` with client allowlist, optional TLS, registry cache, and all routes (the HTML app in `app/web` and `/api/info`, classic QA, Spec Builder, `/health`, `/manage/*`). |
 | `web_ui.py` | Shared HTML/CSS for all browser pages. |
 
 ### Browser routes
@@ -129,7 +132,7 @@ Windows (Command Prompt):
 ```bat
 cd app
 set PYTHONPATH=_vendor
-python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v227_start_cleanup test_v26 test_version test_web_host
+python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v227_start_cleanup test_v26 test_v300_html_app test_version test_web_host
 ```
 
 Linux or a CI box (Tk needs a display, so use Xvfb; on Ubuntu install `python3-tk` and `xvfb`):

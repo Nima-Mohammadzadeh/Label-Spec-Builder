@@ -40,13 +40,12 @@ class WorkspaceHost(unittest.TestCase):
         status, body, headers = self.call('/')
         self.assertEqual(status, 200)
         self.assertIn(b'data-tab="find"', body); self.assertIn(b'data-tab="build"', body)
-        self.assertIn(b'/workspace.js', body)
-        # Read-only host: no administrator panels at all
-        for tab in (b'data-tab="hold"', b'data-tab="new"', b'data-tab="customers"', b'/manage'):
-            self.assertNotIn(tab, body)
+        self.assertIn(b'/web/js/main.js', body)  # V3.0: the page is the static app in app/web
+        # Read-only host: the app keeps administrator tabs hidden (see /api/info)
+        self.assertFalse(json.loads(self.call('/api/info')[1])['management'])
         self.assertIn("frame-ancestors 'none'", headers['Content-Security-Policy'])
         self.assertIn("frame-src 'self'", headers['Content-Security-Policy'])
-        for path in ('/workspace.js', '/workspace.css', '/embed.js'):
+        for path in ('/web/js/main.js', '/web/css/app.css', '/embed.js'):
             self.assertEqual(self.call(path)[0], 200)
         # Old QA bookmarks with a search still work, and the classic page has its own address
         self.assertIn(b'808 reviewed proofs', self.call('/search')[1])
@@ -86,13 +85,6 @@ class WorkspaceHost(unittest.TestCase):
 
 
 class AdminTabs(unittest.TestCase):
-    def test_management_host_shows_admin_panels(self):
-        page = ws.page_html(management=True)
-        for k in ('hold', 'new', 'customers', 'reports'):
-            self.assertIn(f'data-tab="{k}"', page)
-        self.assertIn('data-src="/manage/holding"', page)
-        self.assertIn('/manage/age-report.csv', page)
-
     def test_summary_counts(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         root = Path(tmp.name) / 'Proofs'; root.mkdir(); book = Path(tmp.name) / 'Proof_Registry.xlsx'

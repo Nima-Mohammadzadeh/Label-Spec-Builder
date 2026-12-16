@@ -1,4 +1,4 @@
-# One-page workspace (V2.25)
+# One-page workspace (V2.25, rebuilt as one HTML app in V3.0)
 
 Open the host in a browser: `http://<host>:<port>/` (the launcher has a button for it).
 Everything happens on that one page. Pick a tab across the top.
@@ -24,9 +24,7 @@ follow-ups) show after sign-in and refresh every 15 seconds.
 
 ## How it is built
 
-`app/workspace.py` serves the page, its script and style, and two read-only JSON
-endpoints: `/api/search` (same rules as the QA search) and `/api/proof/<id>`.
-Admin tabs show the existing management pages inside the page (same handlers,
-same sign-in, same CSRF and origin checks). `/embed.js` hides a page's own header
-when it is shown inside the workspace. `/manage/api/summary` gives the tab counts
-to a signed-in administrator only.
+Since V3.0 the whole page is the static HTML app in `app/web` (HTML, CSS and JavaScript files you can edit
+directly). Every tab is drawn by the app itself from the host's JSON API; the admin tabs no longer embed the old
+server pages. The host checks every rule again (sign-in, CSRF and origin checks, approval date and confirm tick).
+See [HTML_APP.md](HTML_APP.md) for the files, the API, and how to run it on your own PC.

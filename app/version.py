@@ -4,9 +4,9 @@ import csv, os, platform
 from datetime import datetime
 from pathlib import Path
 
-VERSION = '2.28.0'
+VERSION = '3.0.0'
 RELEASE_DATE = '2026-12-16'
-RELEASE_NAME = 'Clean launcher: Start everything plus a right-click menu'
+RELEASE_NAME = 'One HTML app: every browser screen in app/web'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']

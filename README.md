@@ -15,9 +15,11 @@ It keeps one master registry of approved proof PDFs and lets people:
 
 It runs on Windows as a desktop app. One PC can also run the **shared browser host**, so every
 encoding-room PC can use the one-page workspace in Edge or Chrome without installing anything.
+Since V3.0 that workspace is one HTML app in `app/web`, which is where most changes now happen:
+see [docs/HTML_APP.md](docs/HTML_APP.md) to work on it, including on your own PC with sample data.
 
-> Current version: **V2.28.0**. The version shows in the launcher title, every window title, and every browser
-> page. Releases since V2.21 have passed the automated tests (184) but still need testing on the real Windows
+> Current version: **V3.0.0**. The version shows in the launcher title, every window title, and every browser
+> page. Releases since V2.21 have passed the automated tests (193) but still need testing on the real Windows
 > host and a second encoding-room PC before department rollout.
 
 ## Which guide do I need?
@@ -31,8 +33,9 @@ encoding-room PC can use the one-page workspace in Edge or Chrome without instal
 | Send proofs to the library and publish them after approval | [docs/PROOFS_ON_HOLD.md](docs/PROOFS_ON_HOLD.md) |
 | Use the two-page proof template or the desktop Proof Builder | [docs/PROOF_TEMPLATE.md](docs/PROOF_TEMPLATE.md) |
 | Add a PROOF INFO text block to older-style artwork | [docs/PROOF_INFO_BLOCK.md](docs/PROOF_INFO_BLOCK.md) |
+| Change the browser app (HTML, CSS, JavaScript) or run it on your own PC | [docs/HTML_APP.md](docs/HTML_APP.md) |
 | Change the code, understand the files, run the tests, cut a release | [docs/DEVELOPER.md](docs/DEVELOPER.md) |
-| See what changed in each release | `WHAT_IS_NEW_V2_28.txt`, and [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md) for every earlier release |
+| See what changed in each release | `WHAT_IS_NEW_V3_0.txt`, and [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md) for every earlier release |
 
 ## Quick start (one PC)
 
@@ -101,7 +104,7 @@ Z:\Proofs\                              proof root (configurable)
 
 <install folder>\
   Launch_Proof_Library.bat              start here (--start = Start everything)
-  START_HERE.txt, WHAT_IS_NEW_V2_28.txt the only notes in the folder; older ones are in docs\RELEASE_HISTORY.md
+  START_HERE.txt, WHAT_IS_NEW_V3_0.txt the only notes in the folder; older ones are in docs\RELEASE_HISTORY.md
   Host_Configuration.json               this PC's host settings (keep it on upgrade)
   Active_Items_Import_Template.csv      template for importing the active item list
   templates\Proof_Template.pdf          the fillable two-page Printing & Encoding Proof
