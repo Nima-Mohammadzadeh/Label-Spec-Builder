@@ -7,6 +7,53 @@ moves the old copies out of the install folder into `_Archive`. The current guid
 The V2.19 and V2.20 test logs (`app\RELEASE_TEST_RESULTS.txt`, `app\V2_19_TEST_LOG.txt`, `app\V2_20_FULL_TEST_LOG.txt`)
 are kept in the project's git history.
 
+## WHAT_IS_NEW_V3_0.txt
+
+```text
+PROOF LIBRARY V3.0.0 - ONE HTML APP
+====================================
+Includes everything up to V2.28.0 (see docs\RELEASE_HISTORY.md).
+
+THE BROWSER WORKSPACE IS NOW ONE HTML APP
+Every browser screen lives in one folder, app\web, as plain HTML, CSS and
+JavaScript files that can be edited directly (no build step, nothing to
+install). The tabs look and work the same:
+   Find a proof, Build a proof, Proofs on hold, New PDFs, Follow-ups, Reports
+What changed for users:
+   - Proofs on hold, New PDFs and Follow-ups are now part of the page
+     itself instead of older pages shown inside it.
+   - Sign in once from any admin tab; a Sign out button sits top right.
+   - Every rule is unchanged and still checked by the host: approval date,
+     the "I verified this exact proof" tick, a fresh check before
+     publishing, held proofs hidden from QA, replaced PDFs archived.
+
+THE HOST IS SMALL
+The host (Start everything) still runs on the server PC. It reads
+Z:\Proofs and the registry, serves the app, and answers a JSON API
+(app\web_api.py). Old bookmarks (/search, /manage) keep working.
+
+FOR THE PEOPLE CHANGING THE APP
+   docs\HTML_APP.md explains the files, the API and how to work together
+   on GitHub. "python tools\dev_server.py --demo" runs the whole app on
+   your own PC with sample data, no Z: drive needed.
+
+FILES CHANGED
+   app\web\ (new: index.html, css\app.css, js\*.js)
+   app\web\label-spec\ (Label Spec Builder, moved from app\assets)
+   app\web_api.py (new), app\web_host.py, app\workspace.py,
+   app\label_specs.py, app\branding.py (Tk only loaded by desktop windows),
+   app\install_cleanup.py, app\launcher.py, app\version.py (3.0.0)
+   tools\dev_server.py (new)
+   tests: test_v300_html_app.py (new), test_v225_workspace.py
+   README.md, START_HERE.txt and docs updated, docs\HTML_APP.md (new)
+
+VERIFICATION
+   193 automated tests pass (1 skipped). Every tab was driven in a
+   browser: sign in, review and publish a new PDF, approve a proof on
+   hold, save a follow-up, Label Spec Builder loads.
+   Not yet tested on the real Windows host or a second encoding-room PC.
+```
+
 ## WHAT_IS_NEW_V2_28.txt
 
 ```text

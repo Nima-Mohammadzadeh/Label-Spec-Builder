@@ -35,8 +35,16 @@ function openBuilder(link) {
   fit(f);
 }
 // The builder panel grows with its page so there is one scrollbar.
-function fit(f) { try { const d = f.contentDocument; if (d && d.documentElement) f.style.height = Math.max(640, d.documentElement.scrollHeight) + 'px'; } catch (e) { /* not loaded yet */ } }
+function fit(f) { if (f.classList.contains('popout')) return; try { const d = f.contentDocument; if (d && d.documentElement) f.style.height = Math.max(640, d.documentElement.scrollHeight) + 'px'; } catch (e) { /* not loaded yet */ } }
 setInterval(() => $$('.ws-frame:not([hidden]) iframe').forEach(fit), 700);
+// The builder's label editor pops out over the whole app window, then Done brings it back.
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'pl-label-editor') return;
+  const f = $('#panel-build iframe'); if (!f || e.source !== f.contentWindow) return;
+  f.classList.toggle('popout', !!e.data.open);
+  document.body.classList.toggle('popout-open', !!e.data.open);
+  if (!e.data.open) fit(f);
+});
 
 async function counts() {
   if (!app.info || !app.info.management) return;
