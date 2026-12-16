@@ -1,0 +1,31 @@
+PROOF LIBRARY V3.1.0 - BUILD A PROOF FLOWS BETTER
+==================================================
+Includes everything up to V3.0.0 (see docs\RELEASE_HISTORY.md).
+
+THE LABEL EDITOR POPS OUT
+On the Build a proof tab, the Label step now shows the label as a clean
+preview with two buttons:
+   Edit label          opens the label editor over the whole window
+   Next: encoding      carries on to the tag settings
+All label changes happen in the label editor: quick layouts, label size,
+adding text, barcode, EPC mark or images, clicking an item to change its
+font, size and position, and the item description, item number and UPC.
+Changes save as you go. "Done, back to builder" (or Esc) brings you back
+to the builder with the updated preview.
+
+ONE PAGE, NO FRAME
+The builder now sits flush inside the Proof Library page instead of in a
+separate bordered box.
+
+FILES CHANGED
+   app\web\label-spec\label_spec_builder.html (pop-out added at the end;
+   the rest of the builder is unchanged), app\web\js\main.js,
+   app\web\css\app.css, app\version.py (3.1.0), app\install_cleanup.py
+   (WHAT_IS_NEW_V3_0.txt moved to docs\RELEASE_HISTORY.md)
+   tests: test_v223_label_specs.py
+   README.md, START_HERE.txt, docs\LABEL_SPEC_BUILDER.md
+
+VERIFICATION
+   Automated tests pass. In a browser: opened the label editor from the
+   preview, picked and changed an item, typed label text, returned with
+   Done, went on to Encoding. Not yet tested on the real Windows host.

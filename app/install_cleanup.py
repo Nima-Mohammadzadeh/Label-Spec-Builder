@@ -39,7 +39,7 @@ RETIRED = (
     'ROOM_HOST_SETUP.txt', 'VERIFICATION_RESULTS.txt',
     'WHAT_IS_NEW_V2_20.txt', 'WHAT_IS_NEW_V2_21.txt', 'WHAT_IS_NEW_V2_22.txt', 'WHAT_IS_NEW_V2_22_1.txt',
     'WHAT_IS_NEW_V2_23.txt', 'WHAT_IS_NEW_V2_24.txt', 'WHAT_IS_NEW_V2_24_1.txt', 'WHAT_IS_NEW_V2_25.txt',
-    'WHAT_IS_NEW_V2_26.txt', 'WHAT_IS_NEW_V2_27.txt', 'WHAT_IS_NEW_V2_28.txt',
+    'WHAT_IS_NEW_V2_26.txt', 'WHAT_IS_NEW_V2_27.txt', 'WHAT_IS_NEW_V2_28.txt', 'WHAT_IS_NEW_V3_0.txt',
     'app/assets/label_spec_builder.html', 'app/assets/label_spec_bridge.js',  # moved to app/web/label-spec in V3.0
     'app/RELEASE_TEST_RESULTS.txt', 'app/V2_19_TEST_LOG.txt', 'app/V2_20_FULL_TEST_LOG.txt',
 )

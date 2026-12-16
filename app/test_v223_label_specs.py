@@ -23,7 +23,7 @@ class StorageTests(unittest.TestCase):
     def test_bundled_page_loads_bridge_and_keeps_builder_intact(self):
         html = ls.BUILDER.read_text(encoding='utf-8')
         self.assertIn('<script src="label_spec_bridge.js"></script>', html)
-        self.assertEqual(html.count('<script>'), 4)  # V2.26 adds the item editor
+        self.assertEqual(html.count('<script>'), 5)  # V2.26 item editor, V3.1 label editor pop-out
         self.assertTrue('APP_NAME="Label Spec Builder"' in html)
         self.assertTrue(ls.BRIDGE.is_file())
         bridge = ls.BRIDGE.read_text(encoding='utf-8')
@@ -35,7 +35,7 @@ class StorageTests(unittest.TestCase):
     def test_csp_hashes_every_inline_script(self):
         body, csp = ls.builder_page()
         scripts = re.findall(r'<script>(.*?)</script>', body.decode(), re.S)
-        self.assertEqual(len(scripts), 4)
+        self.assertEqual(len(scripts), 5)
         for s in scripts:
             h = base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()
             self.assertIn(f"'sha256-{h}'", csp)

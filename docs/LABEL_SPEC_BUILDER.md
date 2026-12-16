@@ -66,3 +66,11 @@ text, font size (pt), font, bold / italic / underline, size (%), the exact posit
 nudge it (buttons or arrow keys, Shift = 10x), center it or snap it to an edge, put it back, or
 remove it. Styles are kept in the spec's `sty` field, and sizes and positions use the same
 offsets as dragging, so they carry onto the spec sheet and the proof.
+
+## Label editor pop-out (V3.1)
+
+On the **Label** step the builder shows the label as a preview. Click the label or **Edit label** to open the
+label editor, which fills the whole window: quick layouts, label size, the add-item toolbar, the label itself with
+the item editor, and the label text fields. Every change saves as you go. **Done, back to builder** (or Esc)
+closes it and returns to the builder with the updated preview; **Next: encoding** carries on from there.
+Opening Saved specs or the Spec sheet closes the editor first.

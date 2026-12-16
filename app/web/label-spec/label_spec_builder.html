@@ -4093,5 +4093,69 @@ window.__test={upcModules,sgtin96,sgtinBase,upcCheck,prefixCheck,epcPlan,parseCo
   if(typeof render==="function")render();
 })();
 </script>
+<style>
+/* V3.1 label editor pop-out: the builder shows the label as a preview; every label change
+   (layout, size, items, text, barcode) is made in one pop-out window, then Done returns here. */
+body.lp-closed .lp-stage .qlay,body.lp-closed .lp-stage #sizes,body.lp-closed .lp-stage #customsize,body.lp-closed .lp-stage #resetpos,
+body.lp-closed .lp-stage .toolbar,body.lp-closed .lp-stage .armhint,body.lp-closed .lp-stage .ied,body.lp-closed #printpanel{display:none!important}
+body.lp-closed .grid.s1 .lp-stage .stage{cursor:pointer}
+body.lp-closed .grid.s1 .lp-stage .stage *{pointer-events:none}
+.lp-bar{display:none;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+body.lp-closed .grid.s1 .lp-bar{display:flex}
+.lp-bar p{margin:0;font-size:13px;color:var(--mute);flex:1;min-width:220px}
+.lp-bar .btns{display:flex;gap:8px;flex-wrap:wrap}
+#lp-pop{position:fixed;inset:0;z-index:1000;background:var(--bg);overflow:auto;display:none}
+body.lp-open #lp-pop{display:block}
+body.lp-open{overflow:hidden}
+#lp-pop .lp-in{max-width:1236px;margin:0 auto;padding:0 18px 40px}
+#lp-pop .lp-top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:14px 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#lp-pop .lp-top h2{margin:0;font-size:19px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
+#lp-pop .lp-top small{display:block;color:var(--mute);font-size:12.5px}
+#lp-pop #printpanel{margin-top:12px}
+</style>
+<script>
+/* V3.1 label editor pop-out (see the style block above). Moves the existing label panels into
+   the pop-out and back, so every control keeps working exactly as before. */
+(function(){
+  var grid=document.querySelector(".grid"),stagePanel=document.querySelector(".grid>div:nth-child(2)>.panel:first-child"),print=document.getElementById("printpanel");
+  if(!grid||!stagePanel||!print||typeof showStep!=="function")return;
+  stagePanel.classList.add("lp-stage");
+  var home={s:[stagePanel.parentNode,stagePanel.nextSibling],p:[print.parentNode,print.nextSibling]};
+  var bar=document.createElement("div");bar.className="lp-bar";
+  bar.innerHTML='<p>Layout, label size, text, barcode and where each item sits are all changed in the label editor.</p><div class="btns"><button type="button" class="btn primary" data-lp="open">Edit label</button><button type="button" class="btn" data-lp="next">Next: encoding &rarr;</button></div>';
+  stagePanel.appendChild(bar);
+  var pop=document.createElement("div");pop.id="lp-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-modal","true");pop.setAttribute("aria-labelledby","lp-title");
+  pop.innerHTML='<div class="lp-in"><div class="lp-top"><div><h2 id="lp-title">Label editor</h2><small>Click any item on the label to change it. Everything saves as you go.</small></div><button type="button" class="btn primary" data-lp="done">Done, back to builder</button></div><div class="lp-body"></div></div>';
+  document.body.appendChild(pop);
+  var body=pop.querySelector(".lp-body"),open=false,opener=null;
+  function tell(on){try{if(window.parent!==window)window.parent.postMessage({type:"pl-label-editor",open:on},location.origin)}catch(e){}}
+  function openEd(){
+    if(open)return;if(st.step!==1)showStep(1);
+    open=true;opener=document.activeElement;body.appendChild(stagePanel);body.appendChild(print);
+    document.body.classList.remove("lp-closed");document.body.classList.add("lp-open");tell(true);
+    if(typeof render==="function")render();
+    setTimeout(function(){pop.querySelector('[data-lp="done"]').focus()},0);
+  }
+  function closeEd(){
+    if(!open)return;open=false;
+    var done=stagePanel.querySelector('.ied [data-a="close"]');if(done)done.click();  /* leave nothing selected on the preview */
+    home.s[0].insertBefore(stagePanel,home.s[1]);home.p[0].insertBefore(print,home.p[1]);
+    document.body.classList.remove("lp-open");document.body.classList.add("lp-closed");tell(false);
+    if(typeof render==="function")render();
+    var b=bar.querySelector('[data-lp="open"]');if(b&&st.step===1)b.focus();
+  }
+  window.plLabelEditor={open:openEd,close:closeEd};
+  var orig=showStep;showStep=function(n){if(open&&n!==1)closeEd();return orig.apply(this,arguments)};
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("[data-lp]");
+    if(b){e.preventDefault();var a=b.dataset.lp;if(a==="open")openEd();else if(a==="done")closeEd();else if(a==="next")showStep(2);return}
+    if(!open&&st.step===1&&e.target.closest(".lp-stage .stage")){e.preventDefault();e.stopPropagation();openEd()}
+  },true);
+  document.addEventListener("keydown",function(e){if(open&&e.key==="Escape"&&!e.target.closest("input,select,textarea")){e.preventDefault();closeEd()}});
+  /* Ctrl+S, Save spec and Saved specs stay on the builder: close the editor first so the result is visible. */
+  ["jobsbtn","sheetbtn"].forEach(function(id){var x=document.getElementById(id);if(x)x.addEventListener("click",closeEd,true)});
+  document.body.classList.add("lp-closed");
+})();
+</script>
 </body>
 </html>

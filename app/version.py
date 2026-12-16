@@ -4,9 +4,9 @@ import csv, os, platform
 from datetime import datetime
 from pathlib import Path
 
-VERSION = '3.0.0'
+VERSION = '3.1.0'
 RELEASE_DATE = '2026-12-16'
-RELEASE_NAME = 'One HTML app: every browser screen in app/web'
+RELEASE_NAME = 'Build a proof: label editor pops out, then returns to the builder'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']
