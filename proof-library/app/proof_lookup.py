@@ -198,6 +198,13 @@ def matches(p, query='', customer='', size='', classification='', status=''):
     if not q: return True
     compact=re.sub(r'[\s-]','',q)
     if compact.isdigit() and p.item.isdigit() and (compact.lstrip('0') or '0')==(p.item.lstrip('0') or '0'): return True
+    # V3.2: a label size typed in the main box ("4x2", "4 x 2 in") finds proofs of that size.
+    if 'x' in q or '×' in q:
+        ask,au=size_key(query)
+        if ask:
+            have,hu=size_key(p.size)
+            if not hu: hu=normal(p.units)
+            if ask==have and not (au and hu and au!=hu): return True
     return all(token in hay for token in q.split())
 
 

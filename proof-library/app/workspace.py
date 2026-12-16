@@ -18,8 +18,11 @@ def _val(params, key, limit=250):
     return str(v)[:limit]
 
 
-def search(lib, params, today=None):
-    """Same rules as the QA search page: approved proofs only, same filters, sorting and paging."""
+def search(lib, params, today=None, root=None):
+    """Same rules as the QA search page: approved proofs only, same filters, sorting and paging.
+
+    V3.2: the search box also takes a job number (or ?job=). Jobs are linked to proofs in
+    <proof root>\\_Job_Links\\Job_Links.csv until Job Manager sends them (see job_links.py)."""
     from proof_lookup import matches, ID_RE
     from registry_source import approved
     from proof_age import AGE_LABELS, age_status, counts as age_counts
@@ -32,7 +35,19 @@ def search(lib, params, today=None):
     direction = 'desc' if _val(params, 'dir') == 'desc' else 'asc'
     visible = [p for p in lib.records if approved(p)]
     signals = {p.row: signal(p, today) for p in visible}
-    results = [p for p in visible if matches(p, q, customer, size, cls)
+    import job_links
+    job_ask = _val(params, 'job') or (q if job_links.looks_like_job(q) else '')
+    links = job_links.find(root, job_ask or q) if root is not None and (job_ask or q) else []
+    if links:
+        job = dict(number=job_links.job_key(job_ask or q), linked=True)
+        hit = lambda p: job_links.matches(p, links) and matches(p, '', customer, size, cls)
+    elif job_ask:
+        job = dict(number=job_links.job_key(job_ask), linked=False)
+        hit = lambda p: False
+    else:
+        job = None
+        hit = lambda p: matches(p, q, customer, size, cls)
+    results = [p for p in visible if hit(p)
                and (not age or age_status(p.date, today) == age) and included(signals[p.row], review)]
     results.sort(key=lambda p: (getattr(p, sort).casefold(), p.id), reverse=direction == 'desc')
     try:
@@ -51,12 +66,18 @@ def search(lib, params, today=None):
                          open=bool(ID_RE.fullmatch(p.id) and ids[p.id] == 1)))
     buckets = {k: sum(signals[p.row]['bucket'] == k for p in visible) for k in ('renewal', 'approval', 'upcoming')}
     ac = age_counts(visible, today)
-    return dict(results=rows, total=len(results), reviewed=len(visible), all=len(lib.records), page=page, pages=pages,
+    return dict(results=rows, total=len(results), reviewed=len(visible), all=len(lib.records), page=page, pages=pages, job=job,
                 sort=sort, dir=direction, review=review, age=age,
                 counts=dict(buckets, due=ac['due'], unknown=ac['unknown']),
                 customers=sorted({p.customer for p in visible if p.customer}, key=str.casefold),
                 sizes=sorted({p.size for p in visible if p.size}, key=str.casefold),
                 filters=dict(FILTERS), ages=dict(AGE_LABELS))
+
+
+def job(lib, root, number):
+    """GET /api/job/<number>: the reviewed proofs linked to a job, for Job Manager."""
+    out = search(lib, {'job': number}, root=root)
+    return dict(job=out['job'], total=out['total'], proofs=[dict(r, pdf='/pdf/' + quote(r['id']) if r['open'] else None) for r in out['results']])
 
 
 def details(p):

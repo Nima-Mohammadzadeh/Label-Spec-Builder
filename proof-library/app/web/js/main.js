@@ -19,7 +19,7 @@ function show(tab, opts) {
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   if (tab === 'find') find.focus();
   if (tab === 'build') openBuilder(opts && opts.builder);
-  // Signed out, the admin screens sit behind one "Administrators" tab, so operators see only what they use.
+  // Signed out, the admin screens sit behind one "Admin" tab, so operators see only what they use.
   if (tab === 'admin') {
     const next = (opts && opts.then) || 'hold';
     if (app.signedIn) return show(next, opts);
@@ -54,8 +54,9 @@ window.addEventListener('message', e => {
   if (!e.data.open) fit(f);
 });
 
-// Signed in: the four admin tabs. Signed out: one Administrators tab.
+// Signed in: the four admin tabs and the review filters. Signed out: one Admin tab and just the search.
 function adminTabs(signed) {
+  document.body.classList.toggle('is-admin', !!signed);
   if (!app.info || !app.info.management) return;
   for (const k of Object.keys(ADMIN)) $(`.ws-tab[data-tab="${k}"]`).hidden = !signed;
   $('.ws-tab[data-tab="admin"]').hidden = signed;
@@ -98,7 +99,7 @@ async function start() {
   window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== current) show(t); });
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); show('find'); $('#q').select(); } });
   document.addEventListener('pl:go', e => show(e.detail.tab, e.detail));
-  document.addEventListener('pl:signedin', () => { $$('.ws-tab').forEach(t => { if (ADMIN[t.dataset.tab]) t.hidden = false; }); $('.ws-tab[data-tab="admin"]').hidden = true; counts(); });
+  document.addEventListener('pl:signedin', () => { document.body.classList.add('is-admin'); $$('.ws-tab').forEach(t => { if (ADMIN[t.dataset.tab]) t.hidden = false; }); $('.ws-tab[data-tab="admin"]').hidden = true; counts(); });
   document.addEventListener('pl:signedout', () => { adminTabs(false); counts(); });
   $('#ws-signout').addEventListener('click', async () => {
     try { await api('/manage/api/logout', {}); } catch (e) { /* already signed out */ }

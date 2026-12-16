@@ -1,7 +1,7 @@
 // Find a proof: read-only search of reviewed proofs. Same rules as the classic QA search.
 import { $, $$, el, app, go, put } from './core.js';
 
-const state = { q: '', customer: '', size: '', classification: '', age: '', review: 'all', sort: 'customer', dir: 'asc', page: 1 };
+const state = { q: '', job: '', customer: '', size: '', classification: '', age: '', review: 'all', sort: 'customer', dir: 'asc', page: 1 };
 let selected = '', loading = false, timer = 0;
 export let typing = false;
 
@@ -26,7 +26,7 @@ export async function load(keepPage) {
     const d = await r.json();
     render(d); $('#notice').hidden = true; live(true);
     // One match (a scanned UPC or Proof ID): show its details straight away.
-    if (!keepPage && state.q && d.total === 1 && d.results.length === 1) pick(d.results[0].id, true);
+    if (!keepPage && (state.q || state.job) && d.total === 1 && d.results.length === 1) pick(d.results[0].id, true);
     else if (!keepPage && state.q && selected && !d.results.some(x => x.id === selected)) clearPick();
   } catch (err) {
     const n = $('#notice');
@@ -47,6 +47,14 @@ function render(d) {
   $('#ws-totals').textContent = d.reviewed === d.all ? d.all.toLocaleString() + ' proofs in the library'
     : d.reviewed.toLocaleString() + ' reviewed proofs • ' + d.all.toLocaleString() + ' total';
   const n = document.querySelector('[data-count=reviewed]'); if (n) n.textContent = d.reviewed.toLocaleString();
+  // A job number: say which job the results are for, or that it is not linked to a proof yet.
+  const jn = $('#ws-job');
+  if (d.job) {
+    jn.hidden = false;
+    jn.className = 'ws-job' + (d.job.linked && d.total ? '' : ' warn');
+    jn.textContent = d.job.linked ? (d.total ? `Job ${d.job.number}: ${d.total === 1 ? 'its proof' : d.total + ' proofs'} below.` : `Job ${d.job.number} is linked, but its proof is not in the library. Ask your lead before encoding.`)
+      : `Job ${d.job.number} is not linked to a proof yet. Search by UPC or customer instead, or ask your lead.`;
+  } else jn.hidden = true;
   const rows = $('#ws-rows'); put(rows);
   for (const p of d.results) {
     rows.append(el('tr', { 'data-id': p.id, tabindex: '0', class: p.id === selected ? 'selected' : null },
@@ -58,7 +66,7 @@ function render(d) {
         ? el('a', { class: 'btn primary', href: '/pdf/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener', text: 'Open PDF' })
         : el('small', { text: 'Review required' }))));
   }
-  if (!d.results.length) rows.append(el('tr', {}, el('td', { colspan: '5', class: 'empty' },
+  if (!d.results.length && !d.job) rows.append(el('tr', {}, el('td', { colspan: '5', class: 'empty' },
     el('b', { text: state.q ? `No proof found for “${state.q}”.` : 'No matching proofs.' }),
     el('span', { text: filtered() ? ' A filter is on: press Clear to search everything.' : ' Check the UPC or item number and scan again. If it still is not found, ask your lead before encoding.' }))));
   const first = d.total ? (d.page - 1) * 50 + 1 : 0;
@@ -127,7 +135,7 @@ async function pick(id, auto) {
       el('div', { class: 'ws-step ' + kind, role: 'note' }, el('b', { text: head }), el('span', { text: todo })), dl,
       el('a', { class: 'btn primary', href: p.pdf, target: '_blank', rel: 'noopener', text: 'Open verified PDF' }),
       el('button', { type: 'button', class: 'btn', text: 'Build a new proof from this one', onclick: () => go('build', { builder: p.builder }) }),
-      app.info && app.info.management ? el('button', { type: 'button', class: 'btn', text: 'Customer follow-up', onclick: () => go('customers', { q: p.id }) }) : null,
+      app.signedIn ? el('button', { type: 'button', class: 'btn', text: 'Customer follow-up', onclick: () => go('customers', { q: p.id }) }) : null,
       el('p', { class: 'hint', text: 'The PDF modified date is not customer approval.' }));
     if (auto && matchMedia('(max-width: 980px)').matches) d.scrollIntoView({ block: 'nearest' });
   } catch (err) {
@@ -141,19 +149,20 @@ export function init() {
   $('#ws-search').addEventListener('submit', e => {
     e.preventDefault();
     for (const k of ['q', 'customer', 'size', 'classification', 'age', 'review']) state[k] = $('#' + k).value.trim();
+    state.job = '';
     clearTimeout(timer); typing = false; load().then(() => $('#q').select());
   });
   $('#ws-search').addEventListener('input', () => typing = true);
   // Results follow the search box as you type (a scanner's Enter still searches at once).
   $('#q').addEventListener('input', () => {
     clearTimeout(timer);
-    timer = setTimeout(() => { const v = $('#q').value.trim(); if (v === state.q || (v && v.length < 2)) return; state.q = v; typing = false; load(); }, 400);
+    timer = setTimeout(() => { const v = $('#q').value.trim(); if (v === state.q || (v && v.length < 2)) return; state.q = v; state.job = ''; typing = false; load(); }, 400);
   });
   $('#q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#q').value) { e.preventDefault(); $('#ws-clear').click(); } });
   for (const k of ['classification', 'age', 'review']) $('#' + k).addEventListener('change', () => { state[k] = $('#' + k).value; typing = false; load(); });
   $('#ws-clear').addEventListener('click', () => {
     for (const k of ['q', 'customer', 'size', 'classification', 'age']) $('#' + k).value = '';
-    Object.assign(state, { q: '', customer: '', size: '', classification: '', age: '', review: 'all' });
+    Object.assign(state, { q: '', job: '', customer: '', size: '', classification: '', age: '', review: 'all' });
     clearTimeout(timer); typing = false; clearPick(); load(); $('#q').focus();
   });
   $('#ws-quick').addEventListener('click', e => {
@@ -168,5 +177,8 @@ export function init() {
   }));
   $('#ws-rows').addEventListener('click', e => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-id]'); if (tr) pick(tr.dataset.id); });
   $('#ws-rows').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('a')) { const tr = e.target.closest('tr[data-id]'); if (tr) pick(tr.dataset.id); } });
+  // Job Manager (later) opens the app at /?job=12345: search for that job straight away.
+  const job = new URLSearchParams(location.search).get('job');
+  if (job) { state.job = job.slice(0, 80); $('#q').value = 'Job ' + state.job; }
   load();
 }

@@ -28,11 +28,20 @@ def verify_password(password,record):
     actual=hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(record['salt']),ITERATIONS).hex()
     return hmac.compare_digest(actual,record['digest'])
 
+# V3.2 (Brett, 2026-12-16): until Proof Library is joined up with Job Manager, admins sign in with
+# user "Admin" and password "ADMIN1234". Set "temporary_admin_login": false in Host_Configuration.json
+# to go back to the management password set in Setup & access.
+TEMP_USER='Admin'
+TEMP_PASSWORD='ADMIN1234'
+
+def temporary_login(cfg):
+    return cfg.get('temporary_admin_login',True) is not False
+
 def access_settings(cfg,address):
     mode=cfg.get('host_access','read-only')
     if mode not in ('read-only','management'):raise ValueError('Invalid hosted access mode')
     if mode=='management':
-        if not valid_record(cfg.get('management_password')):raise ValueError('Configure a management password first.')
+        if not temporary_login(cfg) and not valid_record(cfg.get('management_password')):raise ValueError('Configure a management password first.')
         if not address.is_loopback and not (cfg.get('tls_certificate') and cfg.get('tls_private_key')):
             raise ValueError('Remote Proof Management requires HTTPS. Ask IT for a trusted certificate and private key. Read-only hosting can continue over HTTP.')
     return mode
@@ -52,8 +61,8 @@ def save_access(config,mode,password=None,cert='',key=''):
     finally:Path(name).unlink(missing_ok=True)
 
 class Management:
-    def __init__(self,cache,password,secure=False,interval=60):
-        self.cache=cache;self.password=password;self.secure=secure;self.interval=interval
+    def __init__(self,cache,password,secure=False,interval=60,temporary=False):
+        self.cache=cache;self.password=password;self.temporary=temporary;self.secure=secure;self.interval=interval
         self.lock=threading.RLock();self.work=threading.Lock();self.sessions={};self.candidates={};self.error='';self.issues=[];self.last_scan='Waiting for first scan';self.counts=(0,0);self.stop=threading.Event();self.wake=threading.Event();self.worker=None;self.failures=[];self.scan_cache={};self.queue_revision=0;self.include_historical=False;self.cleaned=0
     def start(self):
         self.worker=threading.Thread(target=self.loop,daemon=True);self.worker.start()
@@ -90,11 +99,15 @@ class Management:
                     if self.error!=str(exc) or self.candidates:self.queue_revision+=1
                     self.error=str(exc);self.candidates={}
                 raise
-    def login(self,password):
+    def check(self,password,user=None):
+        if user is not None and user.strip().casefold()!=TEMP_USER.casefold():return False
+        if self.temporary:return hmac.compare_digest(password.encode(),TEMP_PASSWORD.encode())
+        return verify_password(password,self.password)
+    def login(self,password,user=None):
         with self.lock:
             now=time.monotonic();self.failures=[x for x in self.failures if now-x<60]
             if len(self.failures)>=5:return None
-            if not verify_password(password,self.password):self.failures.append(now);return None
+            if not self.check(password,user):self.failures.append(now);return None
             self.sessions={k:v for k,v in self.sessions.items() if v['expires']>now}
             if len(self.sessions)>=MAX_SESSIONS:return None
             token=secrets.token_urlsafe(32);self.sessions[token]={'csrf':secrets.token_urlsafe(32),'expires':now+SESSION_TTL,'plan':None};return token

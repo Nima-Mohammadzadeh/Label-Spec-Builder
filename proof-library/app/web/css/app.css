@@ -101,3 +101,7 @@ body.popout-open{overflow:hidden}
 .ws-table td:nth-child(3),.ws-table .proof-id,.ws-table .tag{white-space:nowrap}
 .ws-table td.empty b{display:block;color:var(--ink);margin-bottom:4px}
 .ws-drawer .hint{margin-top:10px}
+body:not(.is-admin) .admin-only{display:none!important}
+.ws-job{font-size:13.5px;border-radius:8px;padding:8px 10px;margin:8px 0 4px;background:var(--soft);color:var(--accent)}
+.ws-job.warn{background:var(--warn-bg);color:var(--warn)}
+.signin .hint{margin:-4px 0 10px}

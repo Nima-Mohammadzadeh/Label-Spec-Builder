@@ -68,18 +68,19 @@ export function go(tab, detail) {
 
 // Signed-out admin tabs show this card.
 export function signInCard(onDone) {
-  const id = nextId('pw');
+  const id = nextId('pw'), uid = nextId('user');
+  const user = el('input', { id: uid, autocomplete: 'username', maxlength: '80', required: true, value: 'Admin' });
   const input = el('input', { id, type: 'password', autocomplete: 'current-password', maxlength: '256', required: true });
   const out = el('div');
   const form = el('form', { class: 'panel signin' },
-    el('h2', { class: 'title', text: 'Administrator sign-in' }),
-    el('p', { class: 'lead', text: 'Sign in to review new PDFs, publish proofs on hold and manage customer follow-ups. Finding proofs needs no sign-in.' }),
-    out, el('label', { for: id, text: 'Management password' }), input,
+    el('h2', { class: 'title', text: 'Admin sign-in' }),
+    el('p', { class: 'lead', text: 'For administrators: proofs on hold, new PDFs, follow-ups, reports and the review filters. Operators do not need to sign in to find or build proofs.' }),
+    out, el('label', { for: uid, text: 'User' }), user, el('label', { for: id, text: 'Password' }), input,
     el('button', { class: 'primary', text: 'Sign in' }));
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); out.replaceChildren();
     try {
-      const r = await api('/manage/api/login', { password: input.value });
+      const r = await api('/manage/api/login', { user: user.value, password: input.value });
       app.signedIn = true; app.csrf = r.csrf; input.value = '';
       document.dispatchEvent(new CustomEvent('pl:signedin'));
       if (onDone) onDone();

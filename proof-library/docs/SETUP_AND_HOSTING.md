@@ -89,12 +89,17 @@ The host lets other PCs search proofs in a browser. It has two access modes:
 | Mode | What browser users get | Requirements |
 | --- | --- | --- |
 | **Read-only QA** (default) | The one-page workspace with **Find a proof** and **Build a proof** (Label Spec Builder) | LAN settings below |
-| **QA + protected Proof Management** | Above, plus the admin tabs: **Proofs on hold**, **New PDFs**, **Follow-ups**, **Reports** | A management password (12+ characters). From other PCs, **HTTPS is required**: a TLS certificate and key from IT |
+| **QA + protected Proof Management** | Above, plus an **Admin** tab; after sign-in: **Proofs on hold**, **New PDFs**, **Follow-ups**, **Reports** | Sign-in is user **Admin**, password **ADMIN1234** for now (see below). From other PCs, **HTTPS is required**: a TLS certificate and key from IT |
 
 In both modes, room PCs can save shared label specs to `<proof root>\_Label_Specs` and send proofs to
 *Proofs on hold*. Neither publishes anything or changes the registry; only a signed-in administrator can
 publish. To make the host strictly read-only, set `label_specs_shared` and `proof_handoff` to `false` (see the
 reference below).
+
+**Temporary admin sign-in (V3.2).** Until Proof Library is joined up with Job Manager, administrators sign in
+with user `Admin` and password `ADMIN1234`. It is a shared, easy-to-guess password, so keep the host on the
+room network only. To use the password set in Setup & access instead, add `"temporary_admin_login": false`
+to `Host_Configuration.json` and restart the host.
 
 ### 1. Room network access
 

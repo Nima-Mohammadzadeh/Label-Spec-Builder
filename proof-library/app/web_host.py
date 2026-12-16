@@ -200,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data,dict):return self.send_json(400,{'error':'Invalid request.'})
         name=self.path[len('/manage/api/'):]
         if name=='login':
-            token=m.login(str(data.get('password',''))[:300])
+            token=m.login(str(data.get('password',''))[:300],str(data.get('user','Admin'))[:80])
             if not token:return self.send_json(401,{'error':'Sign-in failed or temporarily limited. Retry in one minute.'})
             with m.lock:csrf=m.sessions[token]['csrf']
             return self.send_json(200,{'signed_in':True,'csrf':csrf},headers={'Set-Cookie':m.cookie(token)})
@@ -233,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/queue.js':return self.emit(200,QUEUE_JS,'text/javascript; charset=utf-8')
             if u.path=='/refresh.js':return self.emit(200,JS,'text/javascript; charset=utf-8')
             if u.path=='/embed.js':return self.emit(200,__import__('workspace').EMBED_JS,'text/javascript; charset=utf-8')
-            if u.path=='/' and self.server.home=='workspace' and not u.query:
+            if u.path=='/' and self.server.home=='workspace' and (not u.query or set(parse_qs(u.query))<={'job'}):
                 # V3.0: the whole browser app is the static folder app/web, edited as plain HTML/CSS/JS.
                 return self.emit(200,(WEB/'index.html').read_bytes(),'text/html; charset=utf-8',csp=APP_CSP)
             if u.path.startswith('/web/'):return self.web_file(u.path[5:])
@@ -242,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.emit(200,json.dumps({'version':version.VERSION,'label':version.LABEL,'started':version.STARTED,
                     'management':bool(self.server.management),'builder':True}),'application/json')
             if u.path=='/label-spec' or u.path=='/label_spec_bridge.js' or u.path.startswith('/label-spec/'):return self.label_spec_get(u)
-            if u.path not in ('/','/search','/revision','/health','/api/search') and not u.path.startswith(('/pdf/','/proof/','/api/proof/')):return self.emit(404,'Not found')
+            if u.path not in ('/','/search','/revision','/health','/api/search') and not u.path.startswith(('/pdf/','/proof/','/api/proof/','/api/job/')):return self.emit(404,'Not found')
             try:lib,rev=self.server.cache.snapshot(force=u.path!='/revision')
             except Exception:return self.emit(503,'Registry unavailable. Ask administrator to check the host and refresh.')
             if u.path=='/revision':return self.emit(200,json.dumps({'revision':rev}),'application/json')
@@ -250,7 +250,12 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ('/','/search'):return self.emit(200,page(lib,rev,parse_qs(u.query,max_num_fields=12),bool(self.server.management),base=u.path),'text/html; charset=utf-8')
             if u.path=='/api/search':
                 import workspace as ws
-                return self.emit(200,json.dumps(ws.search(lib,parse_qs(u.query,max_num_fields=12))),'application/json')
+                return self.emit(200,json.dumps(ws.search(lib,parse_qs(u.query,max_num_fields=12),root=self.server.cache.root)),'application/json')
+            if u.path.startswith('/api/job/'):
+                import workspace as ws
+                from urllib.parse import unquote
+                number=unquote(u.path.removeprefix('/api/job/'))[:80]
+                return self.emit(200,json.dumps(ws.job(lib,self.server.cache.root,number)),'application/json')
             if u.path.startswith('/api/proof/'):
                 import workspace as ws
                 pid=u.path.removeprefix('/api/proof/')
@@ -606,7 +611,8 @@ def main():
     from hosted_management import Management,access_settings
     cfg=json.loads(Path(a.config).read_text(encoding='utf-8-sig'))
     mode=access_settings(cfg,address)
-    management=Management(cache,cfg['management_password'],secure=bool(cert)) if mode=='management' else None
+    from hosted_management import temporary_login
+    management=Management(cache,cfg.get('management_password'),secure=bool(cert),temporary=temporary_login(cfg)) if mode=='management' else None
     server=Server((str(address),port),cache,allowed,management)
     # Set "label_specs_shared": false in Host_Configuration.json to keep the host fully read-only.
     server.label_specs=cfg.get('label_specs_shared',True) is not False

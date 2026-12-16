@@ -13,7 +13,7 @@ This guide is for the people changing the app. For using it, see [ONE_PAGE_WORKS
 | --- | --- |
 | `index.html` | The page: header, the tab row, and one `<section id="panel-…">` per tab. |
 | `css/app.css` | All styling. Colours are CSS variables at the top (`--accent`, `--ok`, `--warn`, ...). |
-| `js/main.js` | Starts the app: reads `/api/info`, shows one Administrators tab on a management host until sign-in, then the four admin tabs, switches tabs, sign-in and sign-out, refreshes every 15 seconds. |
+| `js/main.js` | Starts the app: reads `/api/info`, shows one Admin tab on a management host until sign-in, then the four admin tabs, switches tabs, sign-in and sign-out, refreshes every 15 seconds. |
 | `js/core.js` | Shared helpers: `el()` builds elements, `put()` fills one, `api()` calls the host (adds the sign-in token), `msg()` shows a status line, `go()` opens another tab. |
 | `js/find.js` | **Find a proof** (everyone, read-only). |
 | `js/holds.js` | **Proofs on hold** (admin): approve and publish, or take off hold. |
@@ -39,8 +39,8 @@ python tools/dev_server.py --demo
 ```
 
 Then open <http://127.0.0.1:8765/>. It uses a temporary copy of the bundled sample registry (808 proofs) and an
-empty proof folder, and turns Proof Management on with the password `dev-password-123`. `--demo` adds one new PDF
-and one proof on hold so every tab has something to show. Other options: `--port 9000`, `--password "..."`,
+empty proof folder, and turns Proof Management on with the temporary admin sign-in (user `Admin`, password `ADMIN1234`). `--demo` adds one
+new PDF, one proof on hold and three linked jobs (10001-10003) so every tab has something to show. Other options: `--port 9000`, `--password "..."`,
 `--read-only` (to see what QA PCs see).
 
 Edit any file in `app/web` and refresh the browser: HTML, CSS and JavaScript changes need no restart.
@@ -56,6 +56,8 @@ Everyone (read-only):
 | `GET /api/info` | version, whether management is on |
 | `GET /api/search?q=&customer=&size=&classification=&age=&review=&sort=&dir=&page=` | reviewed proofs, 50 a page, plus counts and filter choices |
 | `GET /api/proof/<id>` | one proof's details |
+| `GET /api/job/<job number>` | the proofs linked to a job, for Job Manager (see [Job numbers](#job-numbers)) |
+| `GET /?job=<job number>` | opens the app already searching for that job |
 | `GET /pdf/<id>` | the verified PDF (hash checked against the registry) |
 | `GET /revision` | a number that changes when the registry changes |
 
@@ -103,3 +105,19 @@ publish something it shouldn't:
   Its right-click menu still has the older desktop windows and the setup dialogs (registry source, room network,
   hosted access). The browser app covers all daily work, so those desktop windows can be retired later.
 - The older server-rendered pages (`/search`, `/manage/...`) still work for old bookmarks but the app no longer uses them.
+
+## Job numbers
+
+Since V3.2 the search box also takes a job number (`12345`, `Job 12345`, `job #12345`). Job Manager does not send job
+numbers yet, so jobs are linked to proofs in **`<proof root>\_Job_Links\Job_Links.csv`**, which the host only reads:
+
+```text
+Job Number,Proof ID,UPC / Item,Customer,Label Size
+12345,PF-87CC81B2C2E6CBFE,,,
+12346,,087818100634,,
+12347,,,AB&R,4 x 2
+```
+
+Only *Job Number* is required. A row finds its proof by Proof ID if it has one, otherwise by UPC / Item, otherwise by
+Customer and Label Size. When Job Manager is linked up it can either write this file, open
+`http://<host>:<port>/?job=12345`, or call `GET /api/job/12345` for JSON. The code is `app/job_links.py`.

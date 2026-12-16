@@ -2,53 +2,71 @@ PROOF LIBRARY V3.2.0 - EASIER FOR OPERATORS
 ============================================
 Includes everything up to V3.1.0 (see docs\RELEASE_HISTORY.md).
 
-FEWER TABS FOR OPERATORS
+ONE SEARCH BOX
+Operators scan or type into one box and it works out what they mean:
+   UPC or item       087818100634
+   Customer          AB&R
+   Job number        Job 10001   (or just 10001, see JOB NUMBERS)
+   Label size        4x2, 4 x 2 in, 2.126x1.339
+   Proof ID          PF-...
+
+SIMPLE FOR OPERATORS, IN-DEPTH TOOLS UNDER ADMIN
 Before sign-in the page shows three tabs: Find a proof, Build a proof and
-Administrators. The four admin tabs (Proofs on hold, New PDFs, Follow-ups,
-Reports) appear after an administrator signs in from the Administrators
-tab, and fold back into it on Sign out. Opening an admin link while signed
-out asks for the password, then goes to that screen.
+Admin, and Find a proof shows only the search box and results. Signing in
+on the Admin tab shows the four admin tabs (Proofs on hold, New PDFs,
+Follow-ups, Reports), the review shortcut chips, More filters and the
+Customer follow-up button. Sign out (top right) folds them away again.
+
+ADMIN SIGN-IN: User Admin, Password ADMIN1234
+Until Proof Library is joined up with Job Manager, admins sign in with
+user Admin and password ADMIN1234. To use the password set in Setup &
+access instead, add  "temporary_admin_login": false  to
+Host_Configuration.json and restart the host. As before, Proof Management
+must be turned on in Setup & access, and admin sign-in from other PCs
+needs HTTPS.
+
+JOB NUMBERS (READY FOR JOB MANAGER)
+Job Manager does not send job numbers yet. Until it does, link a job to
+its proof with a row in Z:\Proofs\_Job_Links\Job_Links.csv:
+   Job Number,Proof ID,UPC / Item,Customer,Label Size
+   12345,PF-87CC81B2C2E6CBFE,,,
+   12346,,087818100634,,
+Only Job Number is required. When Job Manager is linked it can write that
+file, open http://<host>:8765/?job=12345, or ask /api/job/12345.
+A job that is not linked says so in plain words.
 
 SCAN AND GO
-   - Scanning a UPC (or typing a Proof ID) that matches exactly one proof
-     opens its details straight away. No extra click.
-   - After a search the search box text stays selected, so the next scan
-     simply replaces it.
+   - One match (a scanned UPC, job or Proof ID) opens its details by
+     itself. No extra click.
+   - The search text stays selected, so the next scan replaces it.
    - Results update as you type. Esc clears the search.
-   - When nothing matches, the page says so in plain words and what to do
-     next (check the UPC, or ask your lead before encoding; or press Clear
-     when a filter is on).
+   - When nothing matches, the page says what to do next.
 
 WHAT TO DO WITH THIS PROOF
-The proof details now open with a coloured box that says, in plain words,
-what the operator should do:
+Proof details open with a coloured box that says what to do:
    green   Customer approval is on file. Check the PDF matches the job.
    amber   No approval on file, or renewal due soon: ask your lead.
    red     Renewal required: do not encode from this proof yet.
 This is the same rule as before ("request an updated customer-approved
-proof before encoding"), just said per proof. The host's rules and data
-are unchanged.
+proof before encoding"), just said per proof.
 
 SMALLER TIDY-UPS
-   - "808 proofs in the library" instead of "808 reviewed proofs • 808
-     total" when the two are the same; "1 result" not "1 results".
-   - Shortcut chips with nothing in them (e.g. "Due within 90 days · 0")
-     are hidden.
-   - Label sizes, Proof IDs and status tags no longer wrap onto two lines
-     on narrower screens.
+   "808 proofs in the library", "1 result", empty shortcut chips hidden,
+   sizes, Proof IDs and status tags no longer wrap.
 
 FILES CHANGED
    app\web\index.html, app\web\js\main.js, app\web\js\find.js,
-   app\web\css\app.css, app\version.py (3.2.0), app\install_cleanup.py
-   (WHAT_IS_NEW_V3_1.txt moved to docs\RELEASE_HISTORY.md)
+   app\web\js\core.js, app\web\css\app.css, app\job_links.py (new),
+   app\workspace.py, app\proof_lookup.py, app\web_host.py,
+   app\hosted_management.py, app\version.py (3.2.0),
+   app\install_cleanup.py (WHAT_IS_NEW_V3_1.txt moved to
+   docs\RELEASE_HISTORY.md), tools\dev_server.py
    tests: test_v320_operators.py, test_v227_start_cleanup.py
    README.md, START_HERE.txt, docs\ONE_PAGE_WORKSPACE.md,
-   docs\HTML_APP.md, docs\RELEASE_HISTORY.md
+   docs\HTML_APP.md, docs\SETUP_AND_HOSTING.md, docs\RELEASE_HISTORY.md
 
 VERIFICATION
-   Automated tests pass. In a browser with the demo data: scanned a UPC
-   (details opened by themselves, text stayed selected), scanned an
-   unknown UPC, Esc to clear, signed in from Administrators (went to
-   Proofs on hold), signed out (tabs folded back), opened #customers
-   while signed out (asked for sign-in). Not yet tested on the real
-   Windows host.
+   Automated tests pass. In a browser with the demo data: scanned a UPC,
+   searched Job 10003 and 4x2, opened /?job=10001, an unlinked job, Esc,
+   wrong password refused, signed in as Admin / ADMIN1234, signed out.
+   Not yet tested on the real Windows host.
