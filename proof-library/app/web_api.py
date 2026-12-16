@@ -144,7 +144,8 @@ def holds(m):
 
     def card(j):
         return dict(id=j['id'], customer=j.get('customer', ''), item=j.get('item', ''), type=j.get('type', ''), size=j.get('size', ''),
-                    description=j.get('description', ''), replaces=j.get('replaces') or '', updated=j.get('updated_at', ''),
+                    description=j.get('description', ''), replaces=j.get('replaces') or '', replaces_other_item=j.get('replaces_other_item') or '',
+                    updated=j.get('updated_at', ''),
                     version=j.get('version', 1), missing=j.get('missing') or [], approval_date=j.get('approval_date', ''),
                     approved_by=j.get('approved_by', ''), spec_name=j.get('spec_name', ''),
                     pdf='/manage/holding/pdf?id=' + j['id'])

@@ -49,7 +49,7 @@ function card(j) {
   });
   const facts = el('dl', { class: 'meta' });
   for (const [k, v] of [['Proof ID', j.id], ['Customer', j.customer], ['UPC / Item', j.item], ['Type', j.type], ['Label size', j.size], ['Description', j.description || '-'],
-    ['Replaces', j.replaces || 'Nothing (new item)'], ['Sent', `${j.updated} (version ${j.version})`], ['Missing on the proof', j.missing.join(', ') || 'Nothing']])
+    ['Replaces', !j.replaces ? 'Nothing (new item)' : j.replaces_other_item ? j.replaces + ' (a different item, confirmed when sent: ' + j.replaces_other_item + ')' : j.replaces], ['Sent', `${j.updated} (version ${j.version})`], ['Missing on the proof', j.missing.join(', ') || 'Nothing']])
     facts.append(el('dt', { text: k }), el('dd', { text: v }));
   const spec = j.spec_name ? el('a', { class: 'btn', href: '/label-spec#' + new URLSearchParams({ pl: '1', open: j.spec_name }), target: '_blank', rel: 'noopener', text: 'Open spec in builder' }) : null;
   return el('section', { class: 'panel', id: 'hold-' + j.id },

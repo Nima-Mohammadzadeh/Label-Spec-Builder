@@ -88,7 +88,7 @@ class HoldTests(Base):
         old = self.register()
         with self.assertRaisesRegex(ValueError, 'not an active proof'):
             ph.submit(self.book, self.root, self.values(**{'Replaces Proof ID': 'PF-0000000000000000'}))
-        with self.assertRaisesRegex(ValueError, 'same item'):
+        with self.assertRaisesRegex(ph.ConfirmSupersede, 'is for item ABC123X'):  # V3.4.1: refused unless confirmed
             ph.submit(self.book, self.root, self.values(**{'Replaces Proof ID': old.id, 'UPC or Item Number': 'OTHER1'}))
         job, pdf = ph.submit(self.book, self.root, self.values(**{'Replaces Proof ID': old.id.lower(), 'Customer': 'ACME foods'}))
         self.assertEqual(job['replaces'], old.id)

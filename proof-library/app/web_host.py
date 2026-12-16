@@ -352,7 +352,9 @@ class Handler(BaseHTTPRequestHandler):
                 try:spec=ls.safe_name(spec)
                 except ValueError:spec=''
             job,pdf=ph.submit(self.server.cache.book,self.server.cache.root,data['fields'],job_id=str(data.get('job') or '')[:24],
-                              spec_name=spec,epc_hex=str(data.get('epc_hex') or ''),label_png=png,sender=self.client_address[0])
+                              spec_name=spec,epc_hex=str(data.get('epc_hex') or ''),label_png=png,sender=self.client_address[0],
+                              confirm_other=data.get('confirm_supersede') is True)
+        except ph.ConfirmSupersede as exc:return self.emit(409,json.dumps({'error':str(exc),'confirm':'supersede','replaces':exc.old.id,'old_item':exc.old.item}),'application/json')
         except (ValueError,UnicodeDecodeError) as exc:return self.emit(400,str(exc) or 'Invalid proof.')
         except OSError:return self.emit(503,'Could not write to the proofs on hold folder.')
         except Exception:return self.emit(500,'Could not make the proof.')

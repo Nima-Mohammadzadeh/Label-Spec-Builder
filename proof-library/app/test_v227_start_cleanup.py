@@ -18,7 +18,7 @@ class InstallCleanupTests(unittest.TestCase):
         self.inst = base / 'Proof Library'; self.logs = base / 'logs'
         i = self.inst
         # Files that must survive.
-        self.keep = [write(i / 'Launch_Proof_Library.bat'), write(i / 'START_HERE.txt'), write(i / 'WHAT_IS_NEW_V3_3.txt'),
+        self.keep = [write(i / 'Launch_Proof_Library.bat'), write(i / 'START_HERE.txt'), write(i / 'WHAT_IS_NEW_V3_4_1.txt'),
                      write(i / 'Host_Configuration.json', '{}'), write(i / 'Active_Items_Import_Template.csv'),
                      write(i / 'app' / 'launcher.py'), write(i / 'app' / 'Proof_Registry_Optimized.xlsx'),
                      write(i / 'app' / '_vendor' / 'pypdf' / '__init__.py'), write(i / 'docs' / 'README.md'),

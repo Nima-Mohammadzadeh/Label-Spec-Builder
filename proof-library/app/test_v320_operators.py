@@ -145,5 +145,38 @@ class BogleFontTests(unittest.TestCase):
         self.assertIn("'.otf'", src)
 
 
+class SupersedeOtherItemTests(unittest.TestCase):
+    """V3.4.1 (Brett): a confirmed proof may supersede a proof for a slightly different item ("087958235302 LSC")."""
+    def setUp(self):
+        import test_v224_handoff as t
+        self.t = t.ReleaseTests('test_new_item_goes_to_customer_folder'); self.t.setUp(); self.addCleanup(self.t.tmp.cleanup)
+
+    def test_confirmed_supersede_publishes_with_the_new_item(self):
+        import proof_handoff as ph
+        from datetime import date
+        from proof_lookup import load_library
+        t = self.t; old = t.register(item='087958235302 LSC')
+        v = t.values(**{'Replaces Proof ID': old.id, 'UPC or Item Number': '087958235302', 'Item Type': 'UPC'})
+        with self.assertRaises(ph.ConfirmSupersede) as e:
+            ph.submit(t.book, t.root, dict(v))
+        self.assertEqual(e.exception.old.id, old.id)
+        job, _ = ph.submit(t.book, t.root, dict(v), confirm_other=True, sender='10.0.0.7')
+        self.assertEqual(job['replaces'], old.id); self.assertIn('087958235302 LSC', job['replaces_other_item'])
+        self.assertEqual((job['item'], job['type'], job['customer']), ('087958235302', 'UPC', 'Acme Foods'))
+        self.assertEqual(ph.public_status(job)['replaces_other_item'], job['replaces_other_item'])
+        done = ph.release(t.book, t.root, job['id'], approval_date=date.today().isoformat(), confirmed=True)
+        self.assertEqual(done['published']['replaced'], old.id)
+        recs = {r.id: r for r in load_library(t.book).records}
+        self.assertNotIn(old.id, recs)
+        self.assertEqual((recs[job['id']].item, recs[job['id']].classification), ('087958235302', 'UPC'))
+        self.assertEqual(len(list((t.root / '_Superseded_Proofs').rglob('*.pdf'))), 1)  # old PDF archived, not deleted
+
+    def test_same_item_needs_no_confirmation(self):
+        import proof_handoff as ph
+        t = self.t; old = t.register()
+        job, _ = ph.submit(t.book, t.root, t.values(**{'Replaces Proof ID': old.id}))
+        self.assertEqual(job['replaces_other_item'], '')
+
+
 if __name__ == '__main__':
     unittest.main()

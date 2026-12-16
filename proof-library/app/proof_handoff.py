@@ -189,8 +189,26 @@ def record_details(lib, root, pid):
 
 
 # ---------------- creating and updating a hold ----------------
-def _check_replaces(lib, values):
-    """Returns the record being replaced (or None) and fixes customer/type to match it."""
+class ConfirmSupersede(ValueError):
+    """V3.4.1: the proof named in Replaces is for another item or type. The sender may confirm and send again."""
+    def __init__(self, message, old):
+        super().__init__(message); self.old = old
+
+
+def _other_item(old, values):
+    """Why old is not the same item as this proof ('' when it is)."""
+    if normal(old.item) != normal(values.get('UPC or Item Number')):
+        return f'{old.id} is for item {old.item}, but this proof is for {values.get("UPC or Item Number")}.'
+    if values.get('Item Type') and values['Item Type'] != old.classification:
+        return f'{old.id} is a {old.classification} proof, but this proof is marked {values["Item Type"]}.'
+    return ''
+
+
+def _check_replaces(lib, values, confirm_other=False):
+    """Returns the record being replaced (or None) and fixes customer/type to match it.
+
+    V3.4.1: a proof for a different item or type may still supersede it when the sender confirms
+    (confirm_other=True); it then keeps its own item and type."""
     rep = str(values.get('Replaces Proof ID') or '').strip().upper()
     if not rep:
         return None
@@ -199,17 +217,17 @@ def _check_replaces(lib, values):
     old = active_record(lib, rep)
     if old is None:
         raise ValueError(f'{rep} is not an active proof in the library (it may already be replaced). Pick the current proof, or leave Replaces Proof ID blank for a new item.')
-    if normal(old.item) != normal(values.get('UPC or Item Number')):
-        raise ValueError(f'{rep} is for item {old.item}, but this proof is for {values.get("UPC or Item Number")}. A proof can only replace the same item.')
-    if values.get('Item Type') and values['Item Type'] != old.classification:
-        raise ValueError(f'{rep} is a {old.classification} proof, but this proof is marked {values["Item Type"]}.')
+    why = _other_item(old, values)
+    if why and not confirm_other:
+        raise ConfirmSupersede(why + ' Confirm only if this proof really supersedes it.', old)
     values['Replaces Proof ID'] = old.id
     values['Customer'] = old.customer  # the library's spelling keeps it in the same customer folder
-    values['Item Type'] = old.classification
+    if not why:
+        values['Item Type'] = old.classification
     return old
 
 
-def validate(lib, values):
+def validate(lib, values, confirm_other=False):
     for k in CORE:
         if not str(values.get(k) or '').strip():
             raise ValueError('Fill in ' + ', '.join(x for x in CORE if not str(values.get(x) or '').strip()) + ' before sending the proof.')
@@ -223,10 +241,10 @@ def validate(lib, values):
     values['Label Size'] = _size(values['Label Size'])
     if ID_RE.search(values['Customer']):
         raise ValueError('The customer name must not contain a Proof ID.')
-    return _check_replaces(lib, values)
+    return _check_replaces(lib, values, confirm_other)
 
 
-def submit(book, root, values, *, job_id='', spec_name='', epc_hex='', label_png=b'', sender='', fill=None):
+def submit(book, root, values, *, job_id='', spec_name='', epc_hex='', label_png=b'', sender='', fill=None, confirm_other=False):
     """Create a hold, or add a new version to one still on hold. Returns (job, pdf bytes).
 
     values are Proof Template field values from the builder. fill(values, epc_hex, label_png) -> pdf bytes
@@ -237,7 +255,8 @@ def submit(book, root, values, *, job_id='', spec_name='', epc_hex='', label_png
     lib = load_library(book)
     values = {k: ' '.join(str(v or '').split())[:200] if k != 'Production Notes' else str(v or '').strip()[:600]
               for k, v in (values or {}).items()}
-    old = validate(lib, values)
+    old = validate(lib, values, confirm_other)
+    other = _other_item(old, values) if old else ''
     with _lock:
         job = None
         if job_id:
@@ -267,6 +286,7 @@ def submit(book, root, values, *, job_id='', spec_name='', epc_hex='', label_png
                'customer': values['Customer'], 'item': values['UPC or Item Number'], 'type': values['Item Type'],
                'size': values['Label Size'], 'description': values.get('Part Description', ''),
                'replaces': old.id if old else '', 'replaces_summary': _summary(old) if old else None,
+               'replaces_other_item': other, 'replaces_confirmed_by': sender if other else '',
                'spec_name': spec_name or (job or {}).get('spec_name', ''), 'fields': values, 'missing': missing(values),
                'approval_date': '', 'approval_reference': '', 'approved_by': values.get('Approved By', ''),
                'created_at': (job or {}).get('created_at', now), 'updated_at': now, 'proof_made_at': made,
@@ -292,7 +312,7 @@ def _iso(text):
 
 def public_status(job):
     """What the builder may see. No paths, no PDF."""
-    out = {k: job.get(k) for k in ('id', 'status', 'customer', 'item', 'type', 'size', 'replaces', 'missing', 'created_at',
+    out = {k: job.get(k) for k in ('id', 'status', 'customer', 'item', 'type', 'size', 'replaces', 'replaces_other_item', 'missing', 'created_at',
                                    'updated_at', 'version', 'approval_date')}
     out['status_text'] = STATUS_TEXT.get(job.get('status'), job.get('status'))
     if job.get('status') == PUBLISHED:
@@ -426,14 +446,15 @@ def release(book, root, pid, *, approval_date, approval_reference='', approved_b
         with os.fdopen(fd, 'wb') as f:
             f.write(data)
         os.utime(dest, (made, made))  # the proof's own date, so the approval date can follow it
-        c = Candidate(str(dest), id=pid, customer=customer, item=old.item if old else job['item'],
-                      size=job['size'], classification=old.classification if old else job['type'],
+        other = bool(old and job.get('replaces_other_item'))  # V3.4.1: confirmed when sent
+        c = Candidate(str(dest), id=pid, customer=customer, item=old.item if old and not other else job['item'],
+                      size=job['size'], classification=old.classification if old and not other else job['type'],
                       description=job.get('description') or (old.description if old else ''), sha=sha256(dest),
                       date=made_day, status='New', approval_date=on, approval_reference=ref,
                       replaces=old.id if old else '', form='form')
-        if old is not None and old not in replacement_matches(lib, c):
+        if old is not None and not other and old not in replacement_matches(lib, c):
             raise ValueError(f'{old.id} no longer matches this customer, item and type.')
-        backup = publish(book, root, c, replacement=old, on_warning=warn, approval_confirmed=True)
+        backup = publish(book, root, c, replacement=old, on_warning=warn, approval_confirmed=True, supersede_confirmed=other)
     except BaseException:
         # Our own copy only: remove it unless the registry now lists it.
         try:

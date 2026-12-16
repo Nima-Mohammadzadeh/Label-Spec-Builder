@@ -367,7 +367,7 @@
     panel.insertBefore(sec, before || null);
     for (const [, id] of PL_INPUTS) $(id).addEventListener("change", () => { if (id === "pl-replaces") onReplacesChanged(); render(); });
     $("pl-type").addEventListener("change", () => render());
-    $("pl-send").addEventListener("click", sendToLibrary);
+    $("pl-send").addEventListener("click", () => sendToLibrary(false));
     $("pl-find").addEventListener("click", findCurrent);
     $("pl-find").disabled = true;
     wrapState();
@@ -493,8 +493,9 @@
     } catch (e) {}
   }
 
-  async function sendToLibrary() {
+  async function sendToLibrary(confirmSupersede) {
     if (plSending) return;
+    if (confirmSupersede !== true) confirmSupersede = false;
     render();
     const m = missingFields();
     if (m.core.length) { checkLibrary(); flash(`Not sent yet. Still needed: ${m.core.join(", ")}.`); return; }
@@ -506,8 +507,13 @@
       const L = lastSpec;
       const job = plLast && plLast.status !== "holding" ? "" : plJob;
       const body = { fields: templateFields(L), epc_hex: L.encoding ? L.encoding.firstHex : "", label_png: await labelPng(),
-        job, spec_name: (typeof curFile === "string" && curFile) || "" };
+        job, spec_name: (typeof curFile === "string" && curFile) || "", confirm_supersede: confirmSupersede };
       const r = await fetch(JOBS_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      /* V3.4.1: the proof it replaces is for another item. Ask, then send again with the confirmation. */
+      if (r.status === 409) {
+        const x = await r.json().catch(() => ({}));
+        if (x.confirm === "supersede") { askSupersede(x); return; }
+      }
       if (!r.ok) throw new Error(await r.text());
       const j = await r.json();
       plJob = j.job.id;
@@ -524,6 +530,18 @@
     } catch (e) {
       box.className = "hint bad"; box.textContent = "Not sent: " + (e && e.message ? e.message : "couldn't reach the Proof Library.");
     } finally { plSending = false; $("pl-send").disabled = false; }
+  }
+  function askSupersede(x) {
+    const box = $("pl-status"); box.className = "hint bad"; box.textContent = "";
+    const p = document.createElement("span"); p.textContent = "Check before sending: " + x.error + " ";
+    const yes = document.createElement("button"); yes.type = "button"; yes.className = "btn primary"; yes.id = "pl-supersede";
+    yes.textContent = `Yes, this proof supersedes ${x.replaces}. Send it`;
+    yes.addEventListener("click", () => sendToLibrary(true));
+    const no = document.createElement("button"); no.type = "button"; no.className = "btn";
+    no.textContent = "No, let me fix it";
+    no.addEventListener("click", () => { box.className = "hint"; box.textContent = "Not sent. Change Replaces Proof ID or the item, then send again."; });
+    const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+    row.append(yes, no); box.append(p, row);
   }
   setInterval(() => { if (plJob && $("proofpanel") && !$("proofpanel").hidden) refreshStatus(); }, 30000);
 

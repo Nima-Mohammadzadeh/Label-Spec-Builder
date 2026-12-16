@@ -7,6 +7,95 @@ moves the old copies out of the install folder into `_Archive`. The current guid
 The V2.19 and V2.20 test logs (`app\RELEASE_TEST_RESULTS.txt`, `app\V2_19_TEST_LOG.txt`, `app\V2_20_FULL_TEST_LOG.txt`)
 are kept in the project's git history.
 
+## WHAT_IS_NEW_V3_3.txt
+
+```text
+PROOF LIBRARY V3.3.0 - EASIER FOR OPERATORS
+============================================
+Includes everything up to V3.1.0 (see docs\RELEASE_HISTORY.md).
+V3.2.0 was the first try-out build of these changes; this updater
+upgrades any V3.2.0 build (and V2.17 to V3.1.0) to V3.3.0.
+
+ONE SEARCH BOX
+Operators scan or type into one box and it works out what they mean:
+   UPC or item       087818100634
+   Customer          AB&R
+   Job number        Job 10001   (or just 10001, see JOB NUMBERS)
+   Label size        4x2, 4 x 2 in, 2.126x1.339
+   Proof ID          PF-...
+
+SIMPLE FOR OPERATORS, IN-DEPTH TOOLS UNDER ADMIN
+Before sign-in the page shows three tabs: Find a proof, Build a proof and
+Admin, and Find a proof shows only the search box and results. Signing in
+on the Admin tab shows the four admin tabs (Proofs on hold, New PDFs,
+Follow-ups, Reports), the review shortcut chips, More filters and the
+Customer follow-up button. Sign out (top right) folds them away again.
+
+ADMIN SIGN-IN: User Admin, Password ADMIN1234
+Until Proof Library is joined up with Job Manager, admins sign in with
+user Admin and password ADMIN1234. To use the password set in Setup &
+access instead, add  "temporary_admin_login": false  to
+Host_Configuration.json and restart the host. As before, Proof Management
+must be turned on in Setup & access, and admin sign-in from other PCs
+needs HTTPS.
+
+JOB NUMBERS (READY FOR JOB MANAGER)
+Job Manager does not send job numbers yet. Until it does, link a job to
+its proof with a row in Z:\Proofs\_Job_Links\Job_Links.csv:
+   Job Number,Proof ID,UPC / Item,Customer,Label Size
+   12345,PF-87CC81B2C2E6CBFE,,,
+   12346,,087818100634,,
+Only Job Number is required. When Job Manager is linked it can write that
+file, open http://<host>:8765/?job=12345, or ask /api/job/12345.
+A job that is not linked says so in plain words.
+
+BOGLE FONT IN THE LABEL EDITOR
+The label editor's Font list now has Bogle and Bogle Black. The fonts
+ship with the app (app\web\fonts), so every encoding-room PC shows them
+even if Bogle is not installed in Windows. B and I use the real Bogle
+Bold and Italic. The label snippet on the filled proof PDF uses Bogle
+too. Bogle is a licensed font: keep it inside the team's app.
+
+SCAN AND GO
+   - One match (a scanned UPC, job or Proof ID) opens its details by
+     itself. No extra click.
+   - The search text stays selected, so the next scan replaces it.
+   - Results update as you type. Esc clears the search.
+   - When nothing matches, the page says what to do next.
+
+WHAT TO DO WITH THIS PROOF
+Proof details open with a coloured box that says what to do:
+   green   Customer approval is on file. Check the PDF matches the job.
+   amber   No approval on file, or renewal due soon: ask your lead.
+   red     Renewal required: do not encode from this proof yet.
+This is the same rule as before ("request an updated customer-approved
+proof before encoding"), just said per proof.
+
+SMALLER TIDY-UPS
+   "808 proofs in the library", "1 result", empty shortcut chips hidden,
+   sizes, Proof IDs and status tags no longer wrap.
+
+FILES CHANGED
+   app\web\index.html, app\web\js\main.js, app\web\js\find.js,
+   app\web\js\core.js, app\web\css\app.css, app\job_links.py (new),
+   app\workspace.py, app\proof_lookup.py, app\web_host.py,
+   app\hosted_management.py, app\version.py (3.3.0),
+   app\web\fonts\Bogle-*.otf (6 files), app\web\label-spec\ (builder
+   fonts and proof snippet), app\label_specs.py, updater\updater.py (.otf),
+   app\install_cleanup.py (WHAT_IS_NEW_V3_1.txt and V3_2 retired),
+   updater (one version can have several verified builds), tools\dev_server.py
+   tests: test_v320_operators.py, test_v227_start_cleanup.py
+   README.md, START_HERE.txt, docs\ONE_PAGE_WORKSPACE.md,
+   docs\HTML_APP.md, docs\SETUP_AND_HOSTING.md, docs\RELEASE_HISTORY.md
+
+VERIFICATION
+   Automated tests pass. In a browser with the demo data: scanned a UPC,
+   searched Job 10003 and 4x2, opened /?job=10001, an unlinked job, Esc,
+   wrong password refused, signed in as Admin / ADMIN1234, signed out;
+   set a label item to Bogle and checked the editor and proof PDF snippet.
+   Not yet tested on the real Windows host.
+```
+
 ## WHAT_IS_NEW_V3_2.txt
 
 V3.2.0 was a try-out build of the V3.3.0 changes (see `WHAT_IS_NEW_V3_3.txt`); its notes were folded into V3.3.0.

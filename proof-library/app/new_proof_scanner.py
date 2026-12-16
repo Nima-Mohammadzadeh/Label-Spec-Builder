@@ -421,20 +421,20 @@ def publish_warning(message):
     warnings.warn(message,RuntimeWarning)
 
 
-def publish(book,root,c,*,replacement=None,on_warning=publish_warning,expected_matches=None,approval_confirmed=False):
+def publish(book,root,c,*,replacement=None,on_warning=publish_warning,expected_matches=None,approval_confirmed=False,supersede_confirmed=False):
     """Serialise administrator publishing across workstations using an exclusive lock."""
     path=Path(book); lock=path.with_name(path.name+".publish.lock")
     try: fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
     except FileExistsError: raise PermissionError("Another publish is in progress (or a previous lock remains). Confirm no admin is publishing before removing the .publish.lock file.")
     try:
         os.write(fd,str(os.getpid()).encode()); os.close(fd); fd=None
-        return _publish(book,root,c,replacement=replacement,on_warning=on_warning,expected_matches=expected_matches,approval_confirmed=approval_confirmed)
+        return _publish(book,root,c,replacement=replacement,on_warning=on_warning,expected_matches=expected_matches,approval_confirmed=approval_confirmed,supersede_confirmed=supersede_confirmed)
     finally:
         if fd is not None: os.close(fd)
         lock.unlink(missing_ok=True)
 
 
-def _publish(book,root,c,*,replacement=None,on_warning=publish_warning,expected_matches=None,approval_confirmed=False):
+def _publish(book,root,c,*,replacement=None,on_warning=publish_warning,expected_matches=None,approval_confirmed=False,supersede_confirmed=False):
     """Append a single explicitly reviewed proof; stage, validate, backup, replace."""
     import openpyxl
     book=Path(book); root=Path(root).resolve(); source=Path(c.path)
@@ -465,7 +465,8 @@ def _publish(book,root,c,*,replacement=None,on_warning=publish_warning,expected_
     if replacement is not None:
         # Require the exact record shown to the administrator, not merely an ID.
         current=[x for x in lib.records if x.id==replacement.id]
-        if current!=[replacement] or replacement not in replacement_matches(lib,c):
+        # V3.4.1: supersede_confirmed = a person confirmed this proof replaces a different item (still the exact record).
+        if current!=[replacement] or (not supersede_confirmed and replacement not in replacement_matches(lib,c)):
             raise ValueError('Selected previous proof changed or does not match customer, item and type. Review again.')
         if not SHA_RE.fullmatch(replacement.sha): raise ValueError('Previous proof has no verified hash; cannot safely replace it.')
         old_pdf,_=resolve_pdf(replacement,lib,root)

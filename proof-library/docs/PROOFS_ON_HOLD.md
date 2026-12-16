@@ -22,7 +22,7 @@ details the label layout doesn't hold. Everything in it prints on the proof:
 
 | Field | Notes |
 | --- | --- |
-| Replaces Proof ID | The PF-... proof this one updates. Filled in for you when you start from a proof's details page. **Find the current proof for this item** lists the active proofs for the item; pick one, or **New item**. |
+| Replaces Proof ID | The PF-... proof this one updates. Filled in for you when you start from a proof's details page. **Find the current proof for this item** lists the active proofs for the item; pick one, or **New item**. If that proof is for a different item or type (e.g. `087958235302 LSC` vs `087958235302`), Send asks you to confirm it really supersedes it (V3.4.1); the new proof keeps its own item and type, and Proofs on hold shows the confirmation. |
 | Font type and size, Print, Printer speed, Printer darkness, Rewind orientation | Copied from the proof being replaced when left blank. |
 | Item type | UPC or Non-UPC. Worked out from the item when left on automatic. |
 
