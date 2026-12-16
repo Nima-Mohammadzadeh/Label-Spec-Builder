@@ -1,6 +1,6 @@
 # Daily workflow
 
-How the encoding team, QA, and proof administrators use Proof Library day to day (V2.27.0). For installing and
+How the encoding team, QA, and proof administrators use Proof Library day to day (V2.28.0). For installing and
 hosting see [SETUP_AND_HOSTING.md](SETUP_AND_HOSTING.md).
 
 - [Who does what](#who-does-what)
@@ -29,7 +29,7 @@ proofs are hidden.
 ## Find a proof (QA)
 
 **Browser:** open the host address (for example `http://192.168.1.25:8765/`) and use the **Find a proof** tab.
-**Desktop:** Launcher > **QA Proof Search**.
+**Desktop:** Launcher > right-click > **Find a proof (QA search)**.
 
 1. Scan the UPC with a barcode scanner, or type a customer, item number, or label size. Leading zeros are kept.
    (Browser: `Ctrl+K` focuses search. Desktop: `Ctrl+F`.)
@@ -96,7 +96,7 @@ Details: [PROOF_TEMPLATE.md](PROOF_TEMPLATE.md).
 When the customer approves a proof that's on hold:
 
 - **Browser:** sign in, open the **Proofs on hold** tab.
-- **Desktop:** Open management > Proof Monitor > **Proofs on hold**.
+- **Desktop:** right-click > Proofs on hold and new PDFs (Proof Management) > Proof Monitor > **Proofs on hold**.
 
 Select the proof, check its PDF, then **Approve and publish**: enter the **customer approval date** (and who
 approved, optional), tick the confirmation, and publish. In one step the app writes the approval onto the
@@ -111,7 +111,7 @@ For proofs that didn't come through *on hold* (Proof Builder, Acrobat, older art
 1. Save the approved PDF as a **new file** in the customer's folder, e.g. `Z:\Proofs\Acme Foods\`. Never
    overwrite an existing proof. New customer folders are picked up automatically; Word files show as
    "Word only" until a PDF is saved next to them.
-2. Open the **New PDFs** tab (browser, signed in) or Open management > Proof Monitor. The monitor checks
+2. Open the **New PDFs** tab (browser, signed in) or right-click > Proofs on hold and new PDFs (Proof Management) > Proof Monitor. The monitor checks
    automatically, or click **Scan Now** / **Check for new files**.
 3. Select the file. The app pre-fills the customer, type, UPC / item, description and label size from the proof
    template's form fields (*Proof form fields read*) or a PROOF INFO text block (*PROOF INFO block read*). A
@@ -181,7 +181,7 @@ workbook. A follow-up status never approves a proof, and the app never emails cu
 
 - **Reports** tab (browser, signed in): CSV downloads for artwork age, coverage, customer actions, and
   follow-up history.
-- Launcher > Verification & support > **Current proof coverage report**: compares the registry with your active
+- Launcher > right-click > Checks & support > **Current proof coverage report**: compares the registry with your active
   item CSV, or audits the registry alone if you cancel the file picker.
 - QA Proof Search (desktop) > **Export age review**.
 

@@ -5,7 +5,7 @@ Finds files the install no longer needs and MOVES them (never deletes) into
 move, so restore() can put everything back.
 
 What counts as unneeded:
-- release notes, verification notes and test logs from V2.16 to V2.26 that
+- release notes, verification notes and test logs from V2.16 to V2.27 that
   are no longer shipped (their text lives on in docs\\RELEASE_HISTORY.md),
 - Python caches (__pycache__, *.pyc) and leftover updater temp files,
 - older updater backups in Update_Backups (the newest one, which
@@ -32,14 +32,14 @@ LOG_NAME = 'cleanup_log.csv'
 LOG_HEADERS = ['Original Path', 'Archived Path', 'Reason', 'Bytes', 'Moved At']
 LOG_DAYS = 30
 
-# Files earlier releases shipped that V2.27 no longer ships.
+# Files earlier releases shipped that are no longer shipped (V2.27+).
 RETIRED = (
     'CURRENT_CUSTOMER_WORKFLOW.txt', 'CUSTOMER_CONTROL_V2_18.txt', 'OPTIMIZATION_V2_19.txt',
     'PREVIOUS_WORKFLOW_REFERENCE.txt', 'PRIOR_V2_16_VERIFICATION.txt', 'PRIOR_V2_18_VERIFICATION.txt',
     'ROOM_HOST_SETUP.txt', 'VERIFICATION_RESULTS.txt',
     'WHAT_IS_NEW_V2_20.txt', 'WHAT_IS_NEW_V2_21.txt', 'WHAT_IS_NEW_V2_22.txt', 'WHAT_IS_NEW_V2_22_1.txt',
     'WHAT_IS_NEW_V2_23.txt', 'WHAT_IS_NEW_V2_24.txt', 'WHAT_IS_NEW_V2_24_1.txt', 'WHAT_IS_NEW_V2_25.txt',
-    'WHAT_IS_NEW_V2_26.txt',
+    'WHAT_IS_NEW_V2_26.txt', 'WHAT_IS_NEW_V2_27.txt',
     'app/RELEASE_TEST_RESULTS.txt', 'app/V2_19_TEST_LOG.txt', 'app/V2_20_FULL_TEST_LOG.txt',
 )
 REASONS = {

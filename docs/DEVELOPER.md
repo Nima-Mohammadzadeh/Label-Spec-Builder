@@ -45,7 +45,7 @@ tools/                          build_updater.py, test_updater.py (updater), bui
 | Module | Responsibility |
 | --- | --- |
 | `version.py` | **Single source of the version** (`VERSION`, `RELEASE_DATE`, `RELEASE_NAME`), window titles, and the per-PC start log `Version_History.csv`. |
-| `launcher.py` | Launcher window and CLI flags (`--qa-only`, `--host`, `--host-only`). Runs each workspace as a subprocess; `TASKS` defines what each button runs. |
+| `launcher.py` | Launcher window (Start everything plus the right-click menu in `menu_items()`) and CLI flags (`--start`, `--qa-only`, `--host`, `--host-only`). Runs each workspace as a subprocess; `TASKS` defines what each button runs. |
 | `bundled_runtime.py` | Verifies and loads the vendored packages. |
 | `branding.py` | Window icons, header mark, splash screen. |
 | `proof_lookup.py` | Registry reader (direct XLSX XML parsing), `Proof` records, PDF resolution with hash verification, and the desktop Proof Search / Proof Management window. `--check` and `--verify-pdfs` run the CLI checks. |

@@ -1,13 +1,14 @@
 PROOF LIBRARY - START HERE
 ==========================
 Version: see app\version.py, the launcher title or http://<host>:<port>/health.
-What changed in this release: WHAT_IS_NEW_V2_27.txt
+What changed in this release: WHAT_IS_NEW_V2_28.txt
 Older releases: docs\RELEASE_HISTORY.md
 
 EVERY DAY
 Double-click the "Proof Library" desktop shortcut (or Launch_Proof_Library.bat)
 and press "Start everything". It tidies up old files, starts the shared host
 if it is not already running, and opens the one-page workspace.
+Everything else is in the right-click menu (or the "... More" button).
 Other encoding-room PCs just open the host's address in Edge or Chrome.
 
 FIRST-TIME SETUP (host PC)
@@ -18,7 +19,7 @@ FIRST-TIME SETUP (host PC)
      Z:\Proofs\_Proof_Registry\Proof_Registry.xlsx),
    - Configure room network access (IT applies the firewall rule),
    - Configure hosted access (read-only or QA + protected management).
-4. Verification & support > Create desktop shortcut.
+4. right-click > Create desktop shortcut.
 Full guide: docs\SETUP_AND_HOSTING.md. Daily use: docs\DAILY_WORKFLOW.md.
 
 UPGRADING

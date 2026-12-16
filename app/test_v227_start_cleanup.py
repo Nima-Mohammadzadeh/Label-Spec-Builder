@@ -18,7 +18,7 @@ class InstallCleanupTests(unittest.TestCase):
         self.inst = base / 'Proof Library'; self.logs = base / 'logs'
         i = self.inst
         # Files that must survive.
-        self.keep = [write(i / 'Launch_Proof_Library.bat'), write(i / 'START_HERE.txt'), write(i / 'WHAT_IS_NEW_V2_27.txt'),
+        self.keep = [write(i / 'Launch_Proof_Library.bat'), write(i / 'START_HERE.txt'), write(i / 'WHAT_IS_NEW_V2_28.txt'),
                      write(i / 'Host_Configuration.json', '{}'), write(i / 'Active_Items_Import_Template.csv'),
                      write(i / 'app' / 'launcher.py'), write(i / 'app' / 'Proof_Registry_Optimized.xlsx'),
                      write(i / 'app' / '_vendor' / 'pypdf' / '__init__.py'), write(i / 'docs' / 'README.md'),
@@ -124,6 +124,24 @@ class StartEverythingTests(unittest.TestCase):
                      patch.object(launcher, 'host_running', return_value=False), patch.object(ui, 'start') as start:
                     ui.start_everything()
                     clean.assert_called_once(); start.assert_called_once_with('host', confirm=False)
+            finally:
+                root.destroy()
+
+    def test_right_click_menu_runs_each_part(self):
+        import tkinter as tk
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'LOCALAPPDATA': folder}):
+            root = tk.Tk(); ui = launcher.Launcher(root); root.update()
+            try:
+                items = dict(i for i in ui.menu_items() if i)
+                with patch.object(ui, 'start') as start:
+                    items['Find a proof (QA search)'](); items['Proofs on hold and new PDFs (Proof Management)'](); items['Follow-ups (Customer control center)']()
+                    dict(items['Checks & support'])[launcher.LABELS['verify']]()
+                    dict(items['Build a proof'])['Proof builder (two-page proof)']()
+                    self.assertEqual([c.args[0] for c in start.call_args_list], ['qa', 'admin', 'control', 'verify', 'proof'])
+                ui.task = 'qa'; menu = ui.build_menu()
+                states = [menu.entrycget(i, 'state') for i in range(menu.index('end') + 1) if menu.type(i) == 'command']
+                self.assertEqual(states.count('normal'), 1, 'only Exit stays active while something runs')
+                ui.task = None
             finally:
                 root.destroy()
 

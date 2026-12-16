@@ -1,9 +1,9 @@
-PROOF LIBRARY V2.27.0 - SAFE OFFLINE IN-PLACE UPDATER
+PROOF LIBRARY V2.28.0 - SAFE OFFLINE IN-PLACE UPDATER
 =====================================================
 
 Updates an existing standalone Proof Library installation in place.
-Supported EXACT previous releases: V2.17, V2.18, V2.19, V2.20, V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0, V2.26.0.
-Target release: V2.27.0 (includes V2.21 to V2.26). See WHAT_IS_NEW_V2_27.txt;
+Supported EXACT previous releases: V2.17, V2.18, V2.19, V2.20, V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0, V2.26.0, V2.27.0.
+Target release: V2.28.0 (includes V2.21 to V2.27). See WHAT_IS_NEW_V2_28.txt;
 every earlier release is in docs\RELEASE_HISTORY.md.
 
 IMPORTANT: TEST FIRST
@@ -18,8 +18,8 @@ IMPORTANT: TEST FIRST
 6. Start Proof Library and press "Start everything". The first time it offers
    to move old release notes, test logs and older update backups to _Archive
    (moved, never deleted; Undo last cleanup puts them back). The launcher
-   header and window title should now show V2.27.0, and
-   http://<host>:<port>/health reports "version": "2.27.0".
+   header and window title should now show V2.28.0, and
+   http://<host>:<port>/health reports "version": "2.28.0".
 7. Verify QA search and Proof Management from the host and a second PC.
 
 AUTOMATIC SAFETY (unchanged from V2.20)
@@ -37,9 +37,11 @@ NEW IN THIS UPDATER
   launcher title (V2.17 to V2.20).
 - May add the artwork-team guides under docs\.
 - May add the blank proof template under templates\.
-- V2.27.0 also updates an installation already at V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0 or V2.26.0.
+- V2.28.0 also updates an installation already at V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0, V2.26.0 or V2.27.0.
+- V2.28.0: the launcher shows only Start everything; every other tool is in
+  the right-click menu (or the ... More button).
 - V2.27.0 no longer ships the old release notes and test logs. The updater
-  leaves the old copies alone; Start everything / Clean up old files moves them
+  leaves the old copies alone; Start everything / Tidy up > Clean up old files moves them
   to _Archive.
 - Adds the Label Spec Builder (app\assets\label_spec_builder.html and
   label_spec_bridge.js, app\label_specs.py). The shared host saves specs in
