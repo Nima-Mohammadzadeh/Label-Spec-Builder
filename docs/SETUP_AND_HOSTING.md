@@ -164,9 +164,9 @@ The last three are optional and not in the shipped file; add them only to change
 
 ## Upgrading
 
-Existing installs are upgraded **in place** with the release's updater package. For V2.26.0 that is the
-*Proof Library V2.26.0 in-place updater* zip. It upgrades an unmodified install of **V2.17, V2.18, V2.19, V2.20,
-V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1 or V2.25.0** straight to V2.26.0.
+Existing installs are upgraded **in place** with the release's updater package. For V2.27.0 that is the
+*Proof Library V2.27.0 in-place updater* zip. It upgrades an unmodified install of **V2.17, V2.18, V2.19, V2.20,
+V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0 or V2.26.0** straight to V2.27.0.
 
 1. Close Proof Library, the Proof Monitor, the shared host, and Excel.
 2. Back up the app folder, the live workbook, and its `_Customer_Control.json` using your normal IT backup.
@@ -177,9 +177,10 @@ V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1 or V2.25.0** straight to V2.26.0.
    every installed file against the known hashes for its version, lists what it would change, and changes nothing.
    It refuses a hand-edited or running install.
 5. Run **`Run_Proof_Library_Updater.bat`**, pick the same folder, and type `UPDATE`.
-6. Start Proof Library normally. The launcher title and header should show **V2.26.0**, and
-   `http://<host>:8765/health` should return `"version":"2.26.0"`. The host's home page is now the one-page
-   workspace.
+6. Start Proof Library normally and press **Start everything**. The first time, it offers to move the old
+   release notes, test logs and older update backups to `_Archive` (see *Cleaning up the install folder*).
+   The launcher title and header should show **V2.27.0**, and `http://<host>:8765/health` should return
+   `"version":"2.27.0"`.
 7. Run **Verification & support > Full release checks** and **Live registry check**, then check from the host
    and a second PC.
 
@@ -196,6 +197,23 @@ is the tabbed workspace, and publishing asks for the approval date only.
 
 Each start is logged to `%LOCALAPPDATA%\Proof_Library\Version_History.csv`, so you can confirm which version
 each PC ran and when.
+
+### Cleaning up the install folder
+
+Updaters add files but never remove them, so older installs collect old release notes, test logs and backups.
+**Start everything** checks for these each time and asks once; **Verification & support > Clean up old files**
+does the same on its own. Anything it finds is **moved, never deleted**, to
+`<install>\_Archive\Cleanup_<date_time>\` with a `cleanup_log.csv`, and **Undo last cleanup** puts it back.
+
+It moves: the release notes, verification notes and test logs that V2.16 to V2.26 shipped (now collected in
+[RELEASE_HISTORY.md](RELEASE_HISTORY.md)); Python caches and leftover updater temp files; every backup in
+`Update_Backups` except the newest (which `Rollback_Last_Update.bat` uses); duplicate downloads such as
+`launcher (1).py`; updater folders or zips saved inside the install folder; and launcher logs older than 30 days.
+
+It never touches the proof share, any `.xlsx`, `.json` or `.csv` file (registry, `Customer_Control.json`,
+`Host_Configuration.json`), the bundled packages, `docs`, `templates`, or any file the current version ships.
+Delete an `_Archive\Cleanup_...` folder yourself once you're happy. From a command prompt in the `app` folder,
+`python install_cleanup.py` previews, `--apply` moves, and `--undo-last` restores.
 
 **Without the updater** (a new PC or a full install): install into a new folder as above, copy the old
 `Host_Configuration.json` across, and point at the same live registry. No release so far has needed a

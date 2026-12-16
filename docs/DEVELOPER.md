@@ -129,7 +129,7 @@ Windows (Command Prompt):
 ```bat
 cd app
 set PYTHONPATH=_vendor
-python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v26 test_version test_web_host
+python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v227_start_cleanup test_v26 test_version test_web_host
 ```
 
 Linux or a CI box (Tk needs a display, so use Xvfb; on Ubuntu install `python3-tk` and `xvfb`):
@@ -139,14 +139,11 @@ cd app
 PYTHONPATH=_vendor xvfb-run -a python3 -m unittest $(ls test_*.py | sed 's/\.py$//')
 ```
 
-Expected on V2.26.0: **176 tests, 1 skipped, OK.** Don't use `unittest discover`; pass the module names as above.
+Expected on V2.27.0: **184 tests, 1 skipped, OK.** Don't use `unittest discover`; pass the module names as above.
 
 Desktop GUI checks are separate scripts, each run on its own from `app` with the same `PYTHONPATH`, for
 example `python integrated_gui_test.py` and `python integrated_gui_test.py --qa-only`. The full list is the
 `'tests'` entry in `TASKS` in `launcher.py`, which is also what **Full release checks** runs.
-
-> Note: as of V2.26.0 the launcher's **Full release checks** list doesn't include `test_v224_handoff` or
-> `test_v225_workspace`. Run the command above to cover everything.
 
 All tests use temporary folders and the bundled workbook. None touch `Z:\` or a live registry.
 
@@ -164,7 +161,9 @@ All tests use temporary folders and the bundled workbook. None touch `Z:\` or a 
 1. Bump `VERSION`, `RELEASE_DATE`, and `RELEASE_NAME` in `app/version.py`. Nothing else holds the version.
 2. Add any new `test_*.py` suite to the `'tests'` list in `launcher.py` so **Full release checks** runs it.
 3. Write `WHAT_IS_NEW_V<x>.txt` (what changed, files changed, verification done) and update `README.md`
-   and these docs where behaviour changed.
+   and these docs where behaviour changed. Move the previous `WHAT_IS_NEW_*.txt` into the top of
+   `docs/RELEASE_HISTORY.md`, delete it from the repo, and add its name to `RETIRED` in `app/install_cleanup.py`
+   so installs archive the old copy (the builder skips retired files).
 4. Run all tests and GUI checks.
 5. Build the full ZIP from the repository layout as-is (the repo mirrors the ZIP), and the in-place updater
    for existing installs:

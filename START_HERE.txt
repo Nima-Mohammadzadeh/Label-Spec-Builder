@@ -1,124 +1,31 @@
-PROOF LIBRARY V2.22 - RELEASE NOTES
-===================================
-Existing installations (V2.17 to V2.20) should use the V2.22 SAFE IN-PLACE
-UPDATER. It preserves all live registry, customer-control, hosting and proof
-files and includes rollback.
+PROOF LIBRARY - START HERE
+==========================
+Version: see app\version.py, the launcher title or http://<host>:<port>/health.
+What changed in this release: WHAT_IS_NEW_V2_27.txt
+Older releases: docs\RELEASE_HISTORY.md
 
-NEW IN V2.21 AND V2.22
-See WHAT_IS_NEW_V2_21.txt and WHAT_IS_NEW_V2_22.txt.
-- New proof versions are recognised and pre-filled; one confirmation replaces
-  the old proof, which is archived.
-- Duplicate copies move out of customer folders to _Cleanup (never deleted;
-  Options > Restore last cleanup).
-- The PROOF INFO block in the artwork pre-fills the review
-  (docs\PROOF_INFO_BLOCK.md).
-- The version number shows in every window, web page and /health, and each
-  start is logged to %LOCALAPPDATA%\Proof_Library\Version_History.csv.
+EVERY DAY
+Double-click the "Proof Library" desktop shortcut (or Launch_Proof_Library.bat)
+and press "Start everything". It tidies up old files, starts the shared host
+if it is not already running, and opens the one-page workspace.
+Other encoding-room PCs just open the host's address in Edge or Chrome.
 
----- V2.20 RELEASE NOTES (for reference) ----
-PROOF LIBRARY V2.20 — RELEASE NOTES
-===================================
-This is the full-install package. Existing installations should use the
-V2.20 SAFE IN-PLACE UPDATER instead. The updater preserves all live registry,
-customer-control, hosting and proof files and includes rollback.
+FIRST-TIME SETUP (host PC)
+1. Install Python 3.10 or newer for Windows (default options, Tcl/Tk ticked).
+2. Copy the whole Proof Library folder to a local folder, e.g. C:\ProofLibrary.
+3. Launch_Proof_Library.bat > Setup & access:
+   - Check / change shared registry source (normally
+     Z:\Proofs\_Proof_Registry\Proof_Registry.xlsx),
+   - Configure room network access (IT applies the firewall rule),
+   - Configure hosted access (read-only or QA + protected management).
+4. Verification & support > Create desktop shortcut.
+Full guide: docs\SETUP_AND_HOSTING.md. Daily use: docs\DAILY_WORKFLOW.md.
 
-NEW IN V2.20
-See WHAT_IS_NEW_V2_20.txt for the complete feature changes and safeguards.
-The QA website adds actionable approval/renewal filters and proof detail pages.
-The customer-control queue prioritizes overdue work. Resolved follow-up is
-allowed only when the applicable approval is documented and still current.
-/health is a minimal host diagnostic. QA search and PDF opening always verify
-the live registry; background /revision polling is coalesced for performance.
+UPGRADING
+Use the in-place updater for the new version (READ_ME_FIRST.txt inside it).
+It keeps your registry, customer-control and host settings and has rollback.
+Do not restore the bundled registry for a routine upgrade.
 
 IMPORTANT
-Run on a TEST copy first, retain your existing mapped share configuration,
-and validate access from a second physical PC. This package does not contain
-any data migration. Do not replace the live workbook or customer-control file.
-
----- PREVIOUS SETUP REFERENCE ----
-V2.19 STABILITY & PERFORMANCE — read OPTIMIZATION_V2_19.txt first.
-Preserve your current live registry, Customer_Control.json and host configuration; no routine workbook replacement.
-
-V2.18 CUSTOMER CONTROL CENTER — read CUSTOMER_CONTROL_V2_18.txt first.
-Keep your live workbook and host configuration; never restore the bundled copy for a routine upgrade.
-
-PROOF LIBRARY V2.17 — CURRENT CUSTOMER PROOF CONTROL
-Standalone Windows application, based on V2.14. No Job Manager changes.
-
-UPGRADE (do not reset your completed registry)
-1. Close previous hosts, management windows and Excel. Extract this entire ZIP into a new local host folder. Python 3.10+ with Tk is required; packages are bundled.
-2. If you used custom registry or LAN settings, retain the prior Host_Configuration.json settings or configure them again using the launcher. No existing registry is replaced on startup. Check / change shared registry source confirms the live workbook.
-3. Expand Setup & access, then use Configure room network access to choose the approved private IPv4 address and allowed subnets. Apply the scoped firewall rule through IT. Default remains 127.0.0.1 for local testing.
-4. Under Setup & access, choose Configure hosted access (QA / Management). Read-only is the default. It allows browser lookup only; the local host desktop still has the administration workspace. QA + protected Proof Management adds a password-protected browser workspace. It uses a single host-based monitor and disables publishing in the host's accompanying desktop window (use the browser instead).
-5. For remote management, IT must provide a trusted PEM TLS certificate (with an IP SAN matching the bound private IPv4) and private key. Configure absolute paths to both in the access dialog, set a strong unique password (minimum 12 characters), confirm and save. Protect the config, key and app directory with Windows/IT ACLs. HTTP remote management is intentionally refused; local loopback testing may use HTTP. Existing HTTP QA-only deployments still work. Do not expose this intranet service to the public internet.
-6. Start shared browser host. Copy the URL displayed on the host. Test it from another physical PC. Use Proof Management in the browser header (or /manage), sign in, review new PDFs, confirm whether to register separately or replace a matching proof, and publish. Browser search remains read-only for everyone else. The shared password is an administrator access gate, not individual user accounts or individual audit attribution.
-7. Keep the host and its window running. Stop the host gracefully when finished, waiting for publication to finish. Restart after changing access settings. Do not run another publishing/monitoring host at the same time.
-
-OPTIMIZATION
-- The registry index is reused when workbook metadata is unchanged. Pending PDF extraction results are cached by path, size, modification time, change time and file ID; new/changed files are processed again. Cache is bounded and in-memory, only a performance hint. Full desktop verification bypasses it. Every publication revalidates the content hash, current registry, PDF destination and lock before committing.
-- Browser QA uses the shared workbook cache, bounded normalized search cache, sortable/paginated results, optional filters and visibility-aware automatic refresh. The browser PDF path reads and verifies the same bytes once, retaining safe historical fallback. The web management queue checks a small authenticated status endpoint every 15 seconds, reloading only when its contents change and never auto-refreshing review forms; its single host monitor checks every 60 seconds after the prior check completes. Manual checks wake that monitor rather than starting another scanner. Known historical paths are skipped; conflicts, Word-only files and errors are not publishable and appear under separate attention.
-- All approved changes still use the original transactional-style staging, lock, backup, Excel validation, canonical filenames, and revision archive. No automatic publishing or deletion; a replacement requires an explicit selection. QA never sees pending or retired records.
-- Shared read-only and management endpoints enforce mode/authorization on the server. Passwords are salted PBKDF2 hashes, sessions expire after 30 minutes of inactivity, cookies are HttpOnly/SameSite=Strict (Secure on HTTPS), login attempts are limited, POST actions require matching origin and CSRF tokens. This is a small private-network pilot, not enterprise SSO. Use company-approved TLS and network permissions; have IT review before deployment.
-
-VERIFICATION: Verification & support > Full release checks. For onsite validation, use a disposable copy of the workbook and test PDFs first. Verify both modes from a second PC; verify HTTPS trust, sign-in, review, publication, revision, QA visibility and network permissions. No network configuration or live proof data was modified here. See previous workflow details in PREVIOUS_WORKFLOW_REFERENCE.txt and ROOM_HOST_SETUP.txt.
-
-V2.14 EXPERIENCE CHANGES
-- Launcher: daily workspaces and shared hosting are prominent; Setup & access and Verification & support expand on demand. The host card shows the configured address, mode and local/room scope (not a connectivity guarantee). Restore remains a deliberate destructive action protected by preview, backup and exact confirmation.
-- Browser QA: barcode-friendly search, leading-zero preservation, Ctrl+K focus, filter suggestions, sorting and page controls, larger open-PDF targets, narrow-screen result cards and clear empty/error states. Standard PDF opening only; no automatic printing.
-- Browser management: shared branded navigation; pending/attention/known counts; source-document panel; two-step review and publish; submitted draft fields retained for the same candidate in the current administrator session (up to 32 candidates). Unsubmitted edits are not automatically saved; drafts expire with the session. Invalid fields return to review instead of discarding the form. Pending and ambiguous proofs are not published by the monitor. Polling the queue status does not lengthen the login session.
-- Desktop: filters collapsed by default; Enter on one matching result opens the verified PDF, or selects the first result if more than one match. Search and scan queues avoid rebuilding identical result sets. Selection follows the Proof ID where unique, and stale registry changes block opening until refreshed. Desktop read-only search displays reviewed records only.
-- Live registry: retain the existing authoritative network workbook and previous configuration. Do not use Restore bundled registry unless deliberately recovering/reinitializing the master. If copying your previous Host_Configuration.json into the new folder, do so locally only; it can contain your salted administrator password digest and TLS key paths.
-- Support: Verification & support > Full release checks includes the new optimization tests. Read VERIFICATION_RESULTS.txt for local test results and limitations. Windows/SMB and physical second-PC verification still required. Browser screenshots were rendered from the actual HTML/CSS in an isolated Chromium fixture; policy blocked direct local browser navigation. HTTP API tests were executed directly against a temporary local server.
-
-V2.15 ARTWORK AGE REVIEW
-- Desktop Proof Search now has an Artwork age selector and counts, amber rows for due or unknown dates, age status in the selected proof details, and an administrator Export age review button.
-- Hosted QA Search shows a library-wide age count and age filters, with warnings below the item on due/unknown records. Hosted Proof Management shows Artwork reconfirmation and offers an authenticated CSV export. Apply customer filters to focus the review on individual customer items. Use Clear to reset all filters.
-- Age is computed from the MASTER Proof Registry's recorded Date Last Modified, not the date of customer approval or scan. Reviewed records at or beyond their second calendar anniversary are flagged; February 29 anniversaries use February 28 in non-leap years. Blank, invalid, unsupported numeric date strings and future dates are separate Date needs verification cases. ISO date, ISO time and US month/day/year text are supported. The host's local calendar date is used. The QA revision counter also changes at midnight.
-- The existing-proof age warning is advisory, not an automated production release block. New publication has an age and customer-confirmation gate (see V2.17 below). No files or registry rows are rewritten by age screening. Pending and superseded proofs remain excluded from QA as before. Publishing a replacement uses the existing revision archive, and its recorded modification date determines the new age flag. Do not reset dates artificially. For unchanged artwork, keep customer reapproval evidence separately; a date-based reapproval tracking workflow is not included.
-- Export review list creates CSV of reviewed due/unknown records with customer, item, size, type, ID, date and age status. Import the UPC / Item Number column as text in Excel to avoid losing leading zeros. Do not open or share this internal report outside approved channels. Browser export requires the existing authenticated management session. No automatic emailing or customer contact.
-- Upgrade: follow the original instructions, preserve Host_Configuration.json and your live workbook; no data migration or registry restoration needed. Complete verification includes test_proof_age and age_gui_test. See VERIFICATION_RESULTS.txt for this release's actual checks.
-
-V2.17 — CURRENT CUSTOMER PROOF CONTROL
-Purpose: valid current artwork for new customers, new items and reorders. Removed
-historical duplicates are deliberately NOT recovered; the old recovery switch and
-POST endpoint are disabled, even if requested by a previously saved setting.
-Inventory remains in the workbook as a duplicate exclusion and verified-link fallback.
-
-1. Back up the live workbook and close Excel, prior Proof Library and its host.
-   Extract into a separate folder. Copy your existing Host_Configuration.json locally
-   to retain hosting settings. Run Launch_Proof_Library.bat. Do NOT restore the bundled
-   workbook over an existing master. No migration is needed for these changes.
-2. Save the newly created proof PDF inside the appropriate customer folder under
-   the configured proof root (normally Z:\Proofs). Put each revision in a separate
-   file; never overwrite an existing active PDF. New customer folders are discovered
-   automatically. Old duplicate IDs, known paths and known hashes remain excluded.
-3. Review and send the new proof to the customer using your normal process. When
-   approval is received, open Proof Management, confirm the exact approved PDF,
-   customer, UPC/item, dimensions and classification. Publish only after explicitly
-   confirming customer approval. Browser confirmation is checked server-side.
-   Pending or abandoned proofs are not searchable by QA. If the incoming file is
-   at least two years old or has an unreliable date, create/review a new proof
-   rather than manipulating the file date. Publication checks the date again.
-4. For existing artwork at or beyond the second calendar anniversary, including
-   reorders, use the age filter and request a new customer-approved proof before
-   encoding. Existing PDFs remain visible for reference with a renewal warning.
-   This app does NOT block production orders or independently validate an approval.
-   File last-modified date is a screening proxy, not the customer approval date.
-5. When the approved replacement is ready, use existing Replace action to retire
-   the previous version. The previous PDF and its registry row are archived.
-   Confirm the appropriate size/item and revision. Do not keep an obsolete proof
-   active. Unchanged historical bytes cannot be republished as a new proof.
-6. Launcher > Verification & support > Current proof coverage report. Select the
-   supplied active item CSV template filled with your real production roster.
-   Cancel to audit current registry only. Report categories include new customer
-   or item needing a proof, renewal required, date check, size mismatch, multiple
-   matches, and pending review. The host browser can export current registry
-   actions; active item CSV comparison is available via the launcher.
-   Reports never include inventory-only recovery candidates. They do not prove
-   an unregistered PDF does not exist. Import UPCs as text in Excel.
-7. Use Full PDF link check for verified file integrity. This version captures an
-   administrator's approval confirmation in Notes when publishing; retain the
-   actual customer approval email/evidence separately under company procedure.
-   It does not email customers or track sent/received approval dates automatically.
-8. Test with a disposable workbook and sample PDFs before deploying to live host.
-   See VERIFICATION_RESULTS.txt for actual local tests and limitations.
+Test a new release on the real host and from a second PC before the whole
+department uses it. Only one place publishes at a time.

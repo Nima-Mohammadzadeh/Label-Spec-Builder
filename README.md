@@ -16,8 +16,8 @@ It keeps one master registry of approved proof PDFs and lets people:
 It runs on Windows as a desktop app. One PC can also run the **shared browser host**, so every
 encoding-room PC can use the one-page workspace in Edge or Chrome without installing anything.
 
-> Current version: **V2.26.0**. The version shows in the launcher title, every window title, and every browser
-> page. Releases since V2.21 have passed the automated tests (176) but still need testing on the real Windows
+> Current version: **V2.27.0**. The version shows in the launcher title, every window title, and every browser
+> page. Releases since V2.21 have passed the automated tests (184) but still need testing on the real Windows
 > host and a second encoding-room PC before department rollout.
 
 ## Which guide do I need?
@@ -32,7 +32,7 @@ encoding-room PC can use the one-page workspace in Edge or Chrome without instal
 | Use the two-page proof template or the desktop Proof Builder | [docs/PROOF_TEMPLATE.md](docs/PROOF_TEMPLATE.md) |
 | Add a PROOF INFO text block to older-style artwork | [docs/PROOF_INFO_BLOCK.md](docs/PROOF_INFO_BLOCK.md) |
 | Change the code, understand the files, run the tests, cut a release | [docs/DEVELOPER.md](docs/DEVELOPER.md) |
-| See what changed in each release | `WHAT_IS_NEW_V2_26.txt` back to `WHAT_IS_NEW_V2_20.txt`, and older `*.txt` notes |
+| See what changed in each release | `WHAT_IS_NEW_V2_27.txt`, and [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md) for every earlier release |
 
 ## Quick start (one PC)
 
@@ -42,7 +42,9 @@ encoding-room PC can use the one-page workspace in Edge or Chrome without instal
 3. Double-click **`Launch_Proof_Library.bat`**.
 4. In the launcher, open **Setup & access > Check / change shared registry source** and confirm it points at
    the live registry (normally `Z:\Proofs\_Proof_Registry\Proof_Registry.xlsx`).
-5. Click **Open QA lookup** to search proofs, or **Open management** to review and publish new proofs.
+5. Click **Start everything**. It tidies up files this version no longer needs (it asks first and moves them to
+   `_Archive`, never deletes), starts the shared host if it isn't already running, and opens the one-page workspace.
+6. Optional: **Verification & support > Create desktop shortcut**. The shortcut does *Start everything* directly.
 
 Want to try it without touching live data? Open **Verification & support > Offline sample**, which uses the
 bundled sample registry (`app\Proof_Registry_Optimized.xlsx`, 808 proofs) read-only.
@@ -51,15 +53,16 @@ bundled sample registry (`app\Proof_Registry_Optimized.xlsx`, 808 proofs) read-o
 
 | Launcher button | What it does |
 | --- | --- |
-| **QA Proof Search** (Open QA lookup) | Read-only desktop search. Shows reviewed proofs only and opens the verified PDF. |
-| **Proof Management** (Open management) | Everything in QA plus the Proof Monitor: new PDFs, proofs on hold, publishing, replacing old versions. |
-| **Start shared browser host** | Serves the one-page workspace to other PCs over the room network, optionally with password-protected management. |
-| **Open the one-page workspace in your browser** | Opens the running host's workspace on this PC. |
+| **Start everything** | The one button for every day: tidies up old files (asks first), starts the shared host if it isn't running, and opens the workspace. `Launch_Proof_Library.bat --start` and the desktop shortcut do the same. |
+| **QA Proof Search** | Read-only desktop search. Shows reviewed proofs only and opens the verified PDF. |
+| **Proof Management** | Everything in QA plus the Proof Monitor: new PDFs, proofs on hold, publishing, replacing old versions. |
+| **Start shared browser host only** | Serves the one-page workspace to other PCs over the room network, optionally with password-protected management. |
+| **Open the workspace** | Opens the running host's workspace on this PC. |
 | **Customer control center** | Renewals, missing items, approval checks, and follow-up tracking. |
 | **Proof builder** | Desktop tool that fills the two-page Printing & Encoding Proof, including the encoding breakdown. |
 | **Label Spec Builder** | Lays out a new label and prints its proof sheet, on this PC only. Open it from the host to share specs and send proofs to the library. |
 | **Setup & access** | Room network access, hosted access mode, registry source, and restoring the bundled registry. |
-| **Verification & support** | Live registry check, full PDF link check, full release checks (tests), offline sample, coverage report, desktop shortcut. |
+| **Verification & support** | Live registry check, full PDF link check, full release checks (tests), offline sample, coverage report, **Clean up old files**, **Undo last cleanup**, desktop shortcut. |
 
 ## Ground rules
 
@@ -90,11 +93,14 @@ Z:\Proofs\                              proof root (configurable)
   _Cleanup\<date_time>\                 duplicate copies moved aside, with cleanup_log.csv
 
 <install folder>\
-  Launch_Proof_Library.bat              start here
+  Launch_Proof_Library.bat              start here (--start = Start everything)
+  START_HERE.txt, WHAT_IS_NEW_V2_27.txt the only notes in the folder; older ones are in docs\RELEASE_HISTORY.md
   Host_Configuration.json               this PC's host settings (keep it on upgrade)
   Active_Items_Import_Template.csv      template for importing the active item list
   templates\Proof_Template.pdf          the fillable two-page Printing & Encoding Proof
   app\                                  the application
+  Update_Backups\                       updater backups (Clean up old files keeps the newest)
+  _Archive\Cleanup_<date_time>\         files moved by Clean up old files, with cleanup_log.csv
 ```
 
 Folders whose names start with `_` are never scanned for new proofs.

@@ -1,6 +1,6 @@
 # Daily workflow
 
-How the encoding team, QA, and proof administrators use Proof Library day to day (V2.26.0). For installing and
+How the encoding team, QA, and proof administrators use Proof Library day to day (V2.27.0). For installing and
 hosting see [SETUP_AND_HOSTING.md](SETUP_AND_HOSTING.md).
 
 - [Who does what](#who-does-what)
@@ -29,7 +29,7 @@ proofs are hidden.
 ## Find a proof (QA)
 
 **Browser:** open the host address (for example `http://192.168.1.25:8765/`) and use the **Find a proof** tab.
-**Desktop:** Launcher > **Open QA lookup**.
+**Desktop:** Launcher > **QA Proof Search**.
 
 1. Scan the UPC with a barcode scanner, or type a customer, item number, or label size. Leading zeros are kept.
    (Browser: `Ctrl+K` focuses search. Desktop: `Ctrl+F`.)
