@@ -56,7 +56,7 @@ shared host running in management mode.
    registry location, network and access settings. Treat that file as private: it can hold the
    management password hash and TLS key paths.
 4. Double-click `Launch_Proof_Library.bat`.
-5. Optional: **Verification & support > Create desktop shortcut**.
+5. Optional: right-click > **Create desktop shortcut**.
 
 The launcher can also be started directly:
 
@@ -71,7 +71,7 @@ The launcher can also be started directly:
 
 The default registry is `Z:\Proofs\_Proof_Registry\Proof_Registry.xlsx` with proof root `Z:\Proofs`.
 
-1. Launcher > **Setup & access** (Show settings) > **Check / change shared registry source**.
+1. Launcher > right-click > **Setup & access** > **Check / change shared registry source**.
 2. The app reads the configured workbook and shows what it found (proof counts, status). If it's right, click **No**.
 3. To change it, click **Yes**, pick the live master `.xlsx`, then the proof root folder, and confirm.
    The choice is saved to `Host_Configuration.json` (`workbook` and `proof_root`).
@@ -98,7 +98,7 @@ reference below).
 
 ### 1. Room network access
 
-Launcher > Setup & access > **Configure room network access**.
+Launcher > right-click > Setup & access > **Configure room network access**.
 
 1. Pick the room-facing network adapter. The app suggests this PC's private IPv4 address and subnet;
    confirm them with IT, especially if the PC has VPN or several adapters.
@@ -115,7 +115,7 @@ even if the firewall lets it through.
 
 ### 2. Hosted access mode
 
-Launcher > Setup & access > **Configure hosted access (QA / Management)**.
+Launcher > right-click > Setup & access > **Configure hosted access (QA / Management)**.
 
 - Choose **Read-only** or **QA + protected Proof Management**.
 - For management, set a strong password (12+ characters). It is stored only as a salted PBKDF2 hash.
@@ -128,14 +128,14 @@ after 30 minutes idle, logins are rate-limited, and forms are protected against 
 
 ### 3. Start the host
 
-1. Launcher > **Start shared browser host**. Confirm the mode and address.
+1. Launcher > **Start everything** (or right-click > Shared host > **Start shared browser host only**). Confirm the mode and address if asked.
 2. The app binds to the chosen address, checks that it responds, then opens the management window with
    the real URL and a **Copy QA address** button. Example only: `http://192.168.1.25:8765/`.
 3. Keep that window open (minimising is fine). **Closing it stops the host.** Stop it gracefully and let
    any publish finish first.
 4. On a **second physical PC**, open the URL in Edge or Chrome. You get the one-page workspace
    ([ONE_PAGE_WORKSPACE.md](ONE_PAGE_WORKSPACE.md)). On **Find a proof**, search a known UPC and open its PDF.
-   On the host itself, the launcher's **Open the one-page workspace in your browser** does the same.
+   On the host itself, the launcher's right-click > Shared host > **Open the workspace** does the same.
 
 For permanent use, IT should give the host a fixed IP or DHCP reservation, keep it powered on, and agree on
 how the host is started after a reboot. Restart the host after changing any access setting.
@@ -164,9 +164,9 @@ The last three are optional and not in the shipped file; add them only to change
 
 ## Upgrading
 
-Existing installs are upgraded **in place** with the release's updater package. For V2.27.0 that is the
-*Proof Library V2.27.0 in-place updater* zip. It upgrades an unmodified install of **V2.17, V2.18, V2.19, V2.20,
-V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0 or V2.26.0** straight to V2.27.0.
+Existing installs are upgraded **in place** with the release's updater package. For V2.28.0 that is the
+*Proof Library V2.28.0 in-place updater* zip. It upgrades an unmodified install of **V2.17, V2.18, V2.19, V2.20,
+V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0, V2.26.0 or V2.27.0** straight to V2.28.0.
 
 1. Close Proof Library, the Proof Monitor, the shared host, and Excel.
 2. Back up the app folder, the live workbook, and its `_Customer_Control.json` using your normal IT backup.
@@ -179,9 +179,9 @@ V2.22.0, V2.22.1, V2.23.0, V2.24.0, V2.24.1, V2.25.0 or V2.26.0** straight to V2
 5. Run **`Run_Proof_Library_Updater.bat`**, pick the same folder, and type `UPDATE`.
 6. Start Proof Library normally and press **Start everything**. The first time, it offers to move the old
    release notes, test logs and older update backups to `_Archive` (see *Cleaning up the install folder*).
-   The launcher title and header should show **V2.27.0**, and `http://<host>:8765/health` should return
-   `"version":"2.27.0"`.
-7. Run **Verification & support > Full release checks** and **Live registry check**, then check from the host
+   The launcher title and header should show **V2.28.0**, and `http://<host>:8765/health` should return
+   `"version":"2.28.0"`.
+7. Run right-click > Checks & support > **Full release checks** and **Live registry check**, then check from the host
    and a second PC.
 
 The updater only replaces software files. It never touches proof PDFs, the Excel registry,
@@ -201,7 +201,7 @@ each PC ran and when.
 ### Cleaning up the install folder
 
 Updaters add files but never remove them, so older installs collect old release notes, test logs and backups.
-**Start everything** checks for these each time and asks once; **Verification & support > Clean up old files**
+**Start everything** checks for these each time and asks once; **right-click > Tidy up > Clean up old files**
 does the same on its own. Anything it finds is **moved, never deleted**, to
 `<install>\_Archive\Cleanup_<date_time>\` with a `cleanup_log.csv`, and **Undo last cleanup** puts it back.
 
@@ -221,7 +221,7 @@ data migration; the release notes for each version say if one does.
 
 ## Verifying an install
 
-All of these are in the launcher under **Verification & support**:
+All of these are in the launcher's right-click menu under **Checks & support** (the coverage report is under **Reports**):
 
 | Check | What it tells you |
 | --- | --- |

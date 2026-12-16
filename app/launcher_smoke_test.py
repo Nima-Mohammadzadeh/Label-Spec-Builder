@@ -12,7 +12,10 @@ assert '--verify-pdfs' in launcher.TASKS['pdfs'][0]
 assert not any('install_registry.py' in step for steps in launcher.TASKS.values() for step in steps)
 with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'LOCALAPPDATA':folder}), patch.object(launcher.messagebox,'showerror') as error:
     root=tk.Tk();ui=launcher.Launcher(root);root.update()
-    ui.toggle_tools();root.update();assert ui.tools.winfo_ismapped()
+    menu=ui.build_menu();labels=[menu.entrycget(i,'label') for i in range(menu.index('end')+1) if menu.type(i)!='separator']
+    assert labels[:5]==['Find a proof (QA search)','Build a proof','Proofs on hold and new PDFs (Proof Management)','Follow-ups (Customer control center)','Reports'],labels
+    assert {'Shared host','Setup & access','Checks & support','Tidy up','Create desktop shortcut','Exit'}<=set(labels),labels
+    assert ui.start_button.winfo_ismapped() and not ui.output.winfo_ismapped()
     def wait():
         end=time.monotonic()+10
         while ui.task and time.monotonic()<end:root.update();time.sleep(.02)
@@ -32,4 +35,4 @@ with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'LOCALAPPD
     with patch.object(launcher.messagebox,'askyesno',return_value=False):
         ui.start('admin');assert ui.task is None
     root.destroy()
-print('PASS: launcher routing, hidden tools, sequential commands, logs, QA return, failure stop and management cancellation.')
+print('PASS: launcher routing, right-click menu, sequential commands, logs, QA return, failure stop and management cancellation.')

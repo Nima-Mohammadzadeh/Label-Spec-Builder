@@ -8,7 +8,7 @@ import tempfile
 import time
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, simpledialog
-from branding import set_app_id, set_window_icon, header_mark, show_splash
+from branding import set_app_id, set_window_icon, show_splash
 
 APP = Path(__file__).resolve().parent
 LIVE_ROOT = r'Z:\Proofs'
@@ -68,64 +68,87 @@ class Launcher:
         self.buttons = []
         set_window_icon(root)
         from version import title as _title,record_start;root.title(_title());record_start('launcher')
-        root.geometry('900x860')
-        root.minsize(740,650)
-        root.configure(bg='#f2f5f8')
+        # V2.28: styled like the one-page workspace; everything except Start lives in the right-click menu.
+        C=self.C=dict(bg='#f5f6f8',panel='#ffffff',ink='#1f2933',mute='#52606d',line='#d9dee4',accent='#1a5fb4',hover='#154c90',soft='#e8f0fb',ok='#1d6b3a',okbg='#e6f4ea')
+        root.geometry('680x360')
+        root.minsize(560,340)
+        root.configure(bg=C['bg'])
         root.protocol('WM_DELETE_WINDOW', self.close)
         style = ttk.Style(root)
         style.theme_use('clam')
-        style.configure('TButton', font=('Segoe UI',10), padding=(12,9))
-        style.configure('Primary.TButton', background='#126b79', foreground='white', font=('Segoe UI',11,'bold'), padding=(15,12), borderwidth=0)
-        style.map('Primary.TButton',background=[('active','#0e4d68'),('disabled','#96a7ad')],foreground=[('disabled','#eaeaea')])
-        head=tk.Frame(root,bg='#123b50',padx=26,pady=22);head.pack(fill='x')
-        header_mark(head,'#123b50')
-        titlebox=tk.Frame(head,bg='#123b50');titlebox.pack(side='left')
-        tk.Label(titlebox,text='PROOF LIBRARY',font=('Segoe UI',24,'bold'),fg='white',bg='#123b50').pack(anchor='w')
+        style.configure('TButton', font=('Segoe UI',10), padding=(12,6), background=C['panel'], foreground=C['ink'], bordercolor='#b8c3cf', lightcolor=C['panel'], darkcolor=C['panel'], borderwidth=1)
+        style.map('TButton', background=[('active',C['soft'])])
+        style.configure('Primary.TButton', background=C['accent'], foreground='white', font=('Segoe UI',12,'bold'), padding=(16,12), borderwidth=0, bordercolor=C['accent'], lightcolor=C['accent'], darkcolor=C['accent'])
+        style.map('Primary.TButton',background=[('active',C['hover']),('disabled','#9fb3cc')],foreground=[('disabled','#eef2f7')])
         import version as _v
-        tk.Label(titlebox,text=f'Quality assurance  /  One workspace  /  {_v.LABEL}  ({_v.RELEASE_DATE})',font=('Segoe UI',10),fg='#c5dce7',bg='#123b50').pack(anchor='w')
-        body=tk.Frame(root,bg='#f2f5f8',padx=24,pady=18);body.pack(fill='both',expand=True)
-        startcard=tk.Frame(body,bg='white',highlightbackground='#1a5fb4',highlightthickness=2,padx=16,pady=12);startcard.pack(fill='x',pady=(0,12))
-        tk.Label(startcard,text='Start Proof Library',font=('Segoe UI',13,'bold'),bg='white',fg='#153a4f').pack(anchor='w')
-        tk.Label(startcard,text='One click: tidies up old files, starts the shared host if it is not running, and opens the workspace.',font=('Segoe UI',10),bg='white',fg='#536875',wraplength=700,justify='left').pack(anchor='w',pady=(4,8))
+        body=tk.Frame(root,bg=C['bg'],padx=20,pady=16);body.pack(fill='both',expand=True)
+        top=tk.Frame(body,bg=C['bg']);top.pack(fill='x')
+        try:
+            from branding import ASSETS
+            self._mark=tk.PhotoImage(master=root,file=str(ASSETS/'header.png')).subsample(2)
+            tk.Label(top,image=self._mark,bg=C['bg'],borderwidth=0).pack(side='left',padx=(0,10))
+        except Exception:pass
+        tk.Label(top,text='Proof Library',font=('Segoe UI',17,'bold'),fg=C['ink'],bg=C['bg']).pack(side='left')
+        tk.Label(top,text=_v.LABEL,font=('Segoe UI',9),fg=C['accent'],bg=C['soft'],padx=9,pady=2).pack(side='left',padx=(10,0))
+        self.more_button=ttk.Button(top,text='⋯  More',command=self.show_menu_at_button);self.more_button.pack(side='right');self.buttons.append(self.more_button)
+        self.host_summary=tk.StringVar(value='Checking host settings…')
+        tk.Label(body,textvariable=self.host_summary,font=('Segoe UI',9),fg=C['mute'],bg=C['bg'],anchor='w').pack(fill='x',pady=(6,12))
+        startcard=tk.Frame(body,bg=C['panel'],highlightbackground=C['line'],highlightthickness=1,padx=18,pady=16);startcard.pack(fill='x')
+        tk.Label(startcard,text='Start Proof Library',font=('Segoe UI',13,'bold'),bg=C['panel'],fg=C['ink']).pack(anchor='w')
+        tk.Label(startcard,text='Tidies up old files, starts the shared host if it is not running, and opens the workspace.',font=('Segoe UI',10),bg=C['panel'],fg=C['mute'],wraplength=600,justify='left').pack(anchor='w',pady=(3,12))
         self.start_button=ttk.Button(startcard,text='Start everything',style='Primary.TButton',command=self.start_everything);self.start_button.pack(fill='x');self.buttons.append(self.start_button)
-        partsbar=tk.Frame(body,bg='#f2f5f8');partsbar.pack(fill='x')
-        tk.Label(partsbar,text='Or open one part',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
-        self.host_summary=tk.StringVar(value='Browser hosting • configure for the encoding room')
-        tk.Label(partsbar,textvariable=self.host_summary,font=('Segoe UI',9),bg='#f2f5f8',fg='#536875').pack(side='right')
-        parts=tk.Frame(body,bg='#f2f5f8');parts.pack(fill='x',pady=(6,8));parts.columnconfigure((0,1),weight=1,uniform='parts')
-        grid=lambda w,r,c:w.grid(row=r,column=c,sticky='ew',padx=(0,4) if c==0 else (4,0),pady=3)
-        grid(self.button(parts,'QA Proof Search (read-only)','qa'),0,0)
-        grid(self.button(parts,'Proof Management (publish)','admin'),0,1)
-        grid(self.button(parts,'Start shared browser host only','host'),1,0)
-        self.workspace_button=ttk.Button(parts,text='Open the workspace (host running)',command=self.open_workspace);grid(self.workspace_button,1,1);self.buttons.append(self.workspace_button)
-        grid(self.button(parts,'Customer control center','control'),2,0)
-        grid(self.button(parts,'Proof builder (two-page proof)','proof'),2,1)
-        self.spec_button=ttk.Button(parts,text='Label Spec Builder (this PC only)',command=self.open_label_specs);self.spec_button.grid(row=3,column=0,columnspan=2,sticky='ew',pady=3);self.buttons.append(self.spec_button)
-        setupbar=tk.Frame(body,bg='#f2f5f8');setupbar.pack(fill='x',pady=(4,5))
-        tk.Label(setupbar,text='Setup & access',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
-        self.setup_toggle=ttk.Button(setupbar,text='Show settings',command=self.toggle_setup);self.setup_toggle.pack(side='right');self.buttons.append(self.setup_toggle)
-        self.setup=tk.Frame(body,bg='#f2f5f8');self.setup.columnconfigure((0,1),weight=1)
-        self.lan_button=ttk.Button(self.setup,text='Configure room network access',command=self.configure_lan);self.lan_button.grid(row=0,column=0,sticky='ew',padx=3,pady=3);self.buttons.append(self.lan_button)
-        self.access_button=ttk.Button(self.setup,text='Configure hosted access (QA / Management)',command=self.configure_access);self.access_button.grid(row=0,column=1,sticky='ew',padx=3,pady=3);self.buttons.append(self.access_button)
-        self.source_button=ttk.Button(self.setup,text='Check / change shared registry source',command=self.configure_source);self.source_button.grid(row=1,column=0,sticky='ew',padx=3,pady=3);self.buttons.append(self.source_button)
-        self.restore_button=ttk.Button(self.setup,text='Restore bundled registry (replaces live copy)',command=self.restore_registry);self.restore_button.grid(row=1,column=1,sticky='ew',padx=3,pady=3);self.buttons.append(self.restore_button)
-        tk.Label(self.setup,text='Restore is for first-time setup or deliberate recovery only. It replaces the live workbook, so keep your current registry when upgrading.',font=('Segoe UI',10),bg='#f2f5f8',fg='#536875',wraplength=700,justify='left').grid(row=2,column=0,columnspan=2,sticky='w',pady=(4,7))
-        self.update_host_summary()
-        maintenance=tk.Frame(body,bg='#f2f5f8');maintenance.pack(fill='x',pady=(16,5))
-        tk.Label(maintenance,text='Verification & support',font=('Segoe UI',12,'bold'),bg='#f2f5f8',fg='#183b4b').pack(side='left')
-        self.toggle=ttk.Button(maintenance,text='Show tools',command=self.toggle_tools);self.toggle.pack(side='right')
-        self.tools=tk.Frame(body,bg='#f2f5f8');self.tools.columnconfigure((0,1,2),weight=1,uniform='tools')
-        for i,key in enumerate(('verify','tests','pdfs','sample','coverage')):
-            self.button(self.tools,LABELS[key],key).grid(row=i//3,column=i%3,sticky='ew',padx=4,pady=3)
-        self.cleanup_button=ttk.Button(self.tools,text=LABELS['cleanup'],command=self.cleanup);self.cleanup_button.grid(row=1,column=2,sticky='ew',padx=4,pady=3);self.buttons.append(self.cleanup_button)
-        self.undo_button=ttk.Button(self.tools,text='Undo last cleanup',command=self.undo_cleanup);self.undo_button.grid(row=2,column=0,sticky='ew',padx=4,pady=3);self.buttons.append(self.undo_button)
-        ttk.Button(self.tools,text='Create desktop shortcut',command=self.shortcut).grid(row=2,column=1,sticky='ew',padx=4,pady=3)
-        footer=tk.Frame(body,bg='#f2f5f8');footer.pack(side='bottom',fill='x',pady=(10,0))
+        tk.Label(body,text='Right-click anywhere, or use ⋯ More, to find or build a proof, manage proofs and follow-ups, or open setup and checks.',font=('Segoe UI',9),fg=C['mute'],bg=C['bg'],wraplength=620,justify='left',anchor='w').pack(fill='x',pady=(10,0))
+        footer=tk.Frame(body,bg=C['bg']);footer.pack(side='bottom',fill='x',pady=(8,0))
         self.status=tk.StringVar(value='Ready • Bundled libraries verified')
-        tk.Label(footer,textvariable=self.status,bg='#f2f5f8',fg='#536875',font=('Segoe UI',10),anchor='w',wraplength=650,justify='left').pack(side='left',fill='x',expand=True)
-        ttk.Button(footer,text='Exit',command=self.close).pack(side='right')
-        self.output=tk.Text(body,height=7,wrap='word',font=('Consolas',9),bg='white',fg='#23404f',state='disabled',relief='flat',padx=8,pady=8)
-        self.output.pack(fill='both',expand=True,pady=(6,0));self.output.pack_forget()
+        tk.Label(footer,textvariable=self.status,bg=C['bg'],fg=C['mute'],font=('Segoe UI',9),anchor='w',wraplength=600,justify='left').pack(side='left',fill='x',expand=True)
+        self.output=tk.Text(body,height=8,wrap='word',font=('Consolas',9),bg=C['panel'],fg=C['ink'],state='disabled',relief='flat',highlightthickness=1,highlightbackground=C['line'],padx=8,pady=8)
+        self.output.pack(fill='both',expand=True,pady=(10,0));self.output.pack_forget()
+        self.update_host_summary()
+        for seq in ('<Button-3>','<Shift-F10>','<App>'):
+            try:root.bind_all(seq,self.show_menu)
+            except tk.TclError:pass
+    def menu_items(self):
+        """The right-click menu, in the same order as the workspace tabs, then hosting, setup and support."""
+        return [
+            ('Find a proof (QA search)', lambda:self.start('qa')),
+            ('Build a proof', [('Label Spec Builder (this PC only)', self.open_label_specs), ('Proof builder (two-page proof)', lambda:self.start('proof'))]),
+            ('Proofs on hold and new PDFs (Proof Management)', lambda:self.start('admin')),
+            ('Follow-ups (Customer control center)', lambda:self.start('control')),
+            ('Reports', [(LABELS['coverage'], lambda:self.start('coverage'))]),
+            None,
+            ('Shared host', [('Open the workspace (host running)', self.open_workspace), ('Start shared browser host only', lambda:self.start('host'))]),
+            ('Setup & access', [('Configure room network access', self.configure_lan), ('Configure hosted access (QA / Management)', self.configure_access),
+                                ('Check / change shared registry source', self.configure_source), None,
+                                ('Restore bundled registry (replaces live copy)…', self.restore_registry)]),
+            ('Checks & support', [(LABELS['verify'], lambda:self.start('verify')), (LABELS['pdfs'], lambda:self.start('pdfs')),
+                                  (LABELS['tests'], lambda:self.start('tests')), (LABELS['sample'], lambda:self.start('sample'))]),
+            ('Tidy up', [(LABELS['cleanup'], self.cleanup), ('Undo last cleanup', self.undo_cleanup)]),
+            None,
+            ('Create desktop shortcut', self.shortcut),
+            ('Exit', self.close),
+        ]
+    def build_menu(self):
+        C=self.C;busy=bool(self.task)
+        def fill(menu,items):
+            for item in items:
+                if item is None:menu.add_separator();continue
+                label,action=item
+                if isinstance(action,list):
+                    sub=tk.Menu(menu,tearoff=0,bg=C['panel'],fg=C['ink'],activebackground=C['soft'],activeforeground=C['ink'],font=('Segoe UI',10));fill(sub,action);menu.add_cascade(label=label,menu=sub)
+                else:
+                    menu.add_command(label=label,command=action,state='disabled' if busy and label!='Exit' else 'normal')
+        menu=tk.Menu(self.root,tearoff=0,bg=C['panel'],fg=C['ink'],activebackground=C['soft'],activeforeground=C['ink'],font=('Segoe UI',10))
+        fill(menu,self.menu_items());self.menu=menu;return menu
+    def show_menu(self,event=None):
+        menu=self.build_menu()
+        x,y=(event.x_root,event.y_root) if event is not None and getattr(event,'x_root',None) else (self.root.winfo_rootx()+40,self.root.winfo_rooty()+40)
+        try:menu.tk_popup(x,y)
+        finally:menu.grab_release()
+        return 'break'
+    def show_menu_at_button(self):
+        b=self.more_button;menu=self.build_menu()
+        try:menu.tk_popup(b.winfo_rootx(),b.winfo_rooty()+b.winfo_height())
+        finally:menu.grab_release()
     def tidy(self,ask=True,starting=False):
         """V2.27: move files this version no longer needs into _Archive (never deletes). Returns False if the user cancels."""
         import install_cleanup as ic
@@ -185,11 +208,6 @@ class Launcher:
             url=browser_url(json.loads(CONFIG.read_text(encoding='utf-8-sig')))
         except Exception:url='http://127.0.0.1:8765/'
         webbrowser.open(url);self.status.set('Opened '+url+' - start the shared browser host first if the page does not load.')
-    def toggle_setup(self):
-        if self.setup.winfo_manager():self.setup.pack_forget();self.setup_toggle.configure(text='Show settings')
-        else:
-            if self.tools.winfo_manager():self.toggle_tools()  # V2.27: one section open at a time so the window fits
-            self.setup.pack(fill='x',after=self.setup_toggle.master);self.setup_toggle.configure(text='Hide settings')
     def update_host_summary(self):
         try:
             import json
@@ -198,8 +216,8 @@ class Launcher:
             cfg=json.loads(CONFIG.read_text(encoding='utf-8-sig'))
             mode='QA + protected management' if cfg.get('host_access')=='management' else 'Read-only QA'
             reach='This PC only' if cfg.get('bind','127.0.0.1').startswith('127.') else 'Room network (verify firewall)'
-            self.host_summary.set(f'{mode}  •  {reach}  •  {browser_url(cfg)}')
-        except Exception:self.host_summary.set('Host settings need attention. Open Setup & access.')
+            self.host_summary.set(f'Shared host: {mode}  •  {reach}  •  {browser_url(cfg)}')
+        except Exception:self.host_summary.set('Host settings need attention. Right-click > Setup & access.')
     def configure_access(self):
         if self.task:return
         from hosted_management import access_dialog
@@ -258,11 +276,6 @@ class Launcher:
         except Exception as exc:messagebox.showerror('Desktop shortcut',str(exc),parent=self.root)
     def button(self,parent,label,key,primary=False):
         b=ttk.Button(parent,text=label,style='Primary.TButton' if primary else 'TButton',command=lambda:self.start(key));self.buttons.append(b);return b
-    def toggle_tools(self):
-        if self.tools.winfo_manager(): self.tools.pack_forget();self.toggle.config(text='Show tools')
-        else:
-            if self.setup.winfo_manager():self.toggle_setup()
-            self.tools.pack(fill='x',after=self.toggle.master);self.toggle.config(text='Hide tools')
     def append(self,text):
         self.output.configure(state='normal');self.output.insert('end',text);self.output.see('end');self.output.configure(state='disabled')
     def start(self,key,confirm=True):
@@ -271,7 +284,7 @@ class Launcher:
             try:
                 from web_host import settings, CONFIG
                 address,*_=settings(CONFIG)
-                if address.is_loopback and not messagebox.askyesno('Start Proof Library','This PC is set up to host for itself only, so other PCs cannot reach it.\n\nStart it here anyway? (Choose No, then Setup & access > Configure room network access, to share it with the room.)',parent=self.root):
+                if address.is_loopback and not messagebox.askyesno('Start Proof Library','This PC is set up to host for itself only, so other PCs cannot reach it.\n\nStart it here anyway? (Choose No, then right-click > Setup & access > Configure room network access, to share it with the room.)',parent=self.root):
                     self.status.set('Start cancelled');return
             except Exception as exc:messagebox.showerror('Hosting settings',str(exc),parent=self.root);return
         elif key=='host':
@@ -299,7 +312,8 @@ class Launcher:
             self.status.set('Running '+LABELS[key]+'…')
             if key in APP_TASKS:self.root.withdraw()
             else:
-                self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled');self.output.pack(fill='both',expand=True,pady=(6,0))
+                self.output.configure(state='normal');self.output.delete('1.0','end');self.output.configure(state='disabled');self.output.pack(fill='both',expand=True,pady=(10,0))
+                if self.root.winfo_height()<560:self.root.geometry(f'{max(self.root.winfo_width(),680)}x600')
             self.next_step()
         except Exception as exc:self.finish(1,str(exc))
     def next_step(self):

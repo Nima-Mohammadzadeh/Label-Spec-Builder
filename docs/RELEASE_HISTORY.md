@@ -1,11 +1,62 @@
 # Release history
 
 Earlier releases shipped these notes as separate `.txt` files in the install folder.
-From V2.27.0 they are collected here instead, newest first, and **Start everything** / **Clean up old files**
+From V2.27.0 they are collected here instead, newest first, and **Start everything** / **Tidy up > Clean up old files**
 moves the old copies out of the install folder into `_Archive`. The current guides are in this `docs` folder.
 
 The V2.19 and V2.20 test logs (`app\RELEASE_TEST_RESULTS.txt`, `app\V2_19_TEST_LOG.txt`, `app\V2_20_FULL_TEST_LOG.txt`)
 are kept in the project's git history.
+
+## WHAT_IS_NEW_V2_27.txt
+
+```text
+PROOF LIBRARY V2.27.0 - START EVERYTHING IN ONE CLICK, TIDY INSTALL FOLDER
+==========================================================================
+Includes everything up to V2.26.0. Older release notes are now collected in
+docs\RELEASE_HISTORY.md instead of separate .txt files.
+
+START EVERYTHING
+The launcher opens with a "Start Proof Library" card at the top. Its
+"Start everything" button does, in one click:
+   1. Tidy up: if the install folder holds files this version no longer
+      needs, it lists them and asks once. Yes moves them to _Archive,
+      No leaves them, Cancel stops.
+   2. If the shared host is already answering at its configured address,
+      it just opens the one-page workspace.
+   3. Otherwise it starts the shared browser host (with its management
+      window) and opens the workspace in your browser.
+If this PC is still set up to host for itself only, it says so once before
+starting. The desktop shortcut (Verification & support > Create desktop
+shortcut) now starts everything directly; re-create it to get this.
+Launch_Proof_Library.bat --start does the same from a script.
+
+CLEAN UP OLD FILES
+Verification & support > "Clean up old files" and "Undo last cleanup".
+Files are MOVED, never deleted, to <install>\_Archive\Cleanup_<date_time>\
+with cleanup_log.csv. What it moves:
+   - old release notes, verification notes and test logs (V2.16 to V2.26),
+   - Python caches and leftover updater temp files,
+   - older backups in Update_Backups (the newest, used by
+     Rollback_Last_Update.bat, is always kept),
+   - duplicate downloads such as "launcher (1).py",
+   - updater folders or zips saved inside the install folder,
+   - launcher logs older than 30 days.
+It never touches the proof share, the registry workbook, Customer_Control
+or Host_Configuration.json, the bundled packages, or any current file.
+Delete an _Archive\Cleanup_... folder yourself once you are happy.
+
+ALSO FIXED
+"Full release checks" now also runs the V2.24 proofs-on-hold and V2.25
+workspace tests, and the new V2.27 tests.
+
+FILES CHANGED
+   app\launcher.py, app\install_cleanup.py (new), app\create_shortcut.vbs,
+   app\version.py (2.27.0), START_HERE.txt, WHAT_IS_NEW_V2_27.txt (new)
+   tests: test_v227_start_cleanup.py (new)
+   docs\RELEASE_HISTORY.md (new), README.md and docs updated
+   No longer shipped (moved to _Archive by the cleanup): 17 old root .txt
+   notes and 3 old test logs in app\.
+```
 
 ## WHAT_IS_NEW_V2_26.txt
 
