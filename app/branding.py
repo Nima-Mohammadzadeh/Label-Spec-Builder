@@ -1,7 +1,6 @@
 """Local assets only; no extra runtime dependencies."""
 import os
 from pathlib import Path
-import tkinter as tk
 ASSETS=Path(__file__).resolve().parent/'assets'
 APP_ID='ProofLibrary.Encoding.QA'
 def set_app_id():
@@ -9,15 +8,18 @@ def set_app_id():
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
 def set_window_icon(win):
+    import tkinter as tk  # only the desktop windows need Tk; the browser host does not
     set_app_id()
     win._proof_icon=tk.PhotoImage(master=win,file=str(ASSETS/'icon.png'))
     win.iconphoto(True,win._proof_icon)
     if os.name=='nt':win.iconbitmap(default=str(ASSETS/'proof_library.ico'))
 def header_mark(parent,bg):
+    import tkinter as tk
     image=tk.PhotoImage(master=parent,file=str(ASSETS/'header.png'))
     label=tk.Label(parent,image=image,bg=bg,borderwidth=0);label.image=image
     label.pack(side='left',padx=(0,12));return label
 def show_splash(root):
+    import tkinter as tk
     root.withdraw();s=tk.Toplevel(root);s.overrideredirect(True);s.configure(bg='#102c3d')
     set_window_icon(s)
     img=tk.PhotoImage(master=s,file=str(ASSETS/'splash.png'));s._logo=img

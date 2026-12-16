@@ -1,7 +1,7 @@
 """V2.23 Label Spec Builder: bundled page plus shared spec storage on the host.
 
-The builder itself is a self-contained page (assets/label_spec_builder.html) with a
-small integration script (assets/label_spec_bridge.js). Desktop users open the file
+The builder itself is a self-contained page (web/label-spec/label_spec_builder.html) with a
+small integration script (web/label-spec/label_spec_bridge.js). Desktop users open the file
 directly; the shared browser host serves it at /label-spec and stores saved specs as
 one .json file each in <proof root>/_Label_Specs, the same format the builder writes
 when someone picks a shared folder on their own PC. Specs are working documents for
@@ -15,8 +15,9 @@ from pathlib import Path
 from branding import ASSETS
 
 APP_NAME = 'Label Spec Builder'
-BUILDER = ASSETS / 'label_spec_builder.html'
-BRIDGE = ASSETS / 'label_spec_bridge.js'
+WEB = Path(__file__).resolve().parent / 'web' / 'label-spec'
+BUILDER = WEB / 'label_spec_builder.html'
+BRIDGE = WEB / 'label_spec_bridge.js'
 FOLDER_NAME = '_Label_Specs'
 DELETED = '_Deleted'
 MAX_SPEC = 1024 * 1024

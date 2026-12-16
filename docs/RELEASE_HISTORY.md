@@ -7,6 +7,48 @@ moves the old copies out of the install folder into `_Archive`. The current guid
 The V2.19 and V2.20 test logs (`app\RELEASE_TEST_RESULTS.txt`, `app\V2_19_TEST_LOG.txt`, `app\V2_20_FULL_TEST_LOG.txt`)
 are kept in the project's git history.
 
+## WHAT_IS_NEW_V2_28.txt
+
+```text
+PROOF LIBRARY V2.28.0 - CLEAN LAUNCHER WITH A RIGHT-CLICK MENU
+==============================================================
+Includes everything up to V2.27.0 (see docs\RELEASE_HISTORY.md).
+
+THE LAUNCHER IS NOW ONE BUTTON
+The launcher looks like the one-page workspace (light background, white
+card, blue button) and shows only:
+   - Proof Library, its version and the shared host's address,
+   - the Start everything button (tidy up, start the host if needed, open
+     the workspace),
+   - a status line, and task output when a check runs.
+
+EVERYTHING ELSE IS IN THE RIGHT-CLICK MENU
+Right-click anywhere in the launcher (or press "... More", or Shift+F10).
+The menu follows the workspace tabs:
+   Find a proof (QA search)
+   Build a proof > Label Spec Builder, Proof builder (two-page proof)
+   Proofs on hold and new PDFs (Proof Management)
+   Follow-ups (Customer control center)
+   Reports > Current proof coverage report
+   ---
+   Shared host > Open the workspace, Start shared browser host only
+   Setup & access > room network, hosted access, registry source,
+                    restore bundled registry
+   Checks & support > live registry check, full PDF link check,
+                      full release checks, offline sample
+   Tidy up > Clean up old files, Undo last cleanup
+   ---
+   Create desktop shortcut, Exit
+While a check or window is running, the menu items are greyed out.
+
+FILES CHANGED
+   app\launcher.py, app\version.py (2.28.0), app\install_cleanup.py
+   (WHAT_IS_NEW_V2_27.txt is now in docs\RELEASE_HISTORY.md and is archived
+   by Tidy up), START_HERE.txt, WHAT_IS_NEW_V2_28.txt (new)
+   tests: launcher_smoke_test.py, test_v227_start_cleanup.py
+   README.md and docs updated
+```
+
 ## WHAT_IS_NEW_V2_27.txt
 
 ```text

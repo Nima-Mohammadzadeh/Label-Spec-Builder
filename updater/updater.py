@@ -46,7 +46,9 @@ def safe_relative(s: str) -> Path:
         if len(pos.parts)<2 or (pos.suffix.lower() not in ('.py','.txt','.png','.ico','.vbs','.bat')
              and not (len(pos.parts)>2 and pos.parts[1]=='_vendor' and pos.name.endswith('_LICENSE'))
              # V2.23: the bundled Label Spec Builder page and its integration script
-             and not (len(pos.parts)==3 and pos.parts[1]=='assets' and pos.suffix.lower() in ('.html','.js'))):
+             and not (len(pos.parts)==3 and pos.parts[1]=='assets' and pos.suffix.lower() in ('.html','.js'))
+             # V3.0: the browser app (app/web): pages, scripts, styles and images only
+             and not (len(pos.parts)>2 and pos.parts[1]=='web' and pos.suffix.lower() in ('.html','.js','.css','.svg','.png','.ico'))):
             raise UpdateError('The updater will not modify app data: '+s)
     elif pos.parts[0]=='docs':
         if len(pos.parts)!=2 or pos.suffix.lower()!='.md':raise UpdateError('Only documentation may be added under docs: '+s)

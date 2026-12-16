@@ -160,8 +160,62 @@ class Server(ThreadingHTTPServer):
             super().process_request_thread(request,address)
         finally:self.slots.release()
 
+WEB=Path(__file__).resolve().parent/'web'
+WEB_TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
+           '.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'}
+# The app page may show the Label Spec Builder (same host) in a panel; nothing else.
+APP_CSP=("default-src 'none'; style-src 'self'; img-src 'self' data: blob:; script-src 'self'; connect-src 'self'; "
+         "frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):super().setup();self.connection.settimeout(20)
+    def web_file(self,name):
+        """Serve a file from app/web. Only plain files inside that folder with a known type; no listings."""
+        from urllib.parse import unquote
+        name=unquote(name)
+        if not name or '\\' in name or name.startswith('/') or any(part in ('','.','..') or part.startswith('.') for part in name.split('/')):return self.emit(404,'Not found')
+        path=(WEB/name).resolve()
+        try:path.relative_to(WEB.resolve())
+        except ValueError:return self.emit(404,'Not found')
+        kind=WEB_TYPES.get(path.suffix.lower())
+        if not kind or not path.is_file():return self.emit(404,'Not found')
+        return self.emit(200,path.read_bytes(),kind)
+    def send_json(self,status,data,headers=None):
+        return self.emit(status,json.dumps(data),'application/json',headers=headers)
+    def manage_api_get(self,m,session,u):
+        import web_api
+        if not session:return self.send_json(401,{'error':'Sign in first.','signed_in':False})
+        try:return self.send_json(200,web_api.get(m,session,u.path[len('/manage/api/'):],parse_qs(u.query,max_num_fields=8)))
+        except web_api.ApiError as exc:return self.send_json(exc.status,{'error':str(exc)})
+        except (ValueError,OSError,LookupError,RuntimeError) as exc:return self.send_json(409,{'error':str(exc) or 'Unavailable. Refresh and try again.'})
+    def manage_api_post(self,m):
+        """JSON actions for the HTML app. Same origin, signed in, and the CSRF token in X-CSRF-Token."""
+        import hmac,web_api
+        from hosted_management import MAX_BODY
+        if self.headers.get('Host')!=self.management_origin().split('://',1)[1] or self.headers.get('Origin')!=self.management_origin():return self.send_json(403,{'error':'Invalid request origin.'})
+        length=int(self.headers.get('Content-Length','0') or 0)
+        if not 0<=length<=MAX_BODY or self.headers.get_content_type()!='application/json':return self.send_json(400,{'error':'Invalid request.'})
+        try:data=json.loads(self.rfile.read(length).decode('utf-8') or '{}')
+        except ValueError:return self.send_json(400,{'error':'Invalid request.'})
+        if not isinstance(data,dict):return self.send_json(400,{'error':'Invalid request.'})
+        name=self.path[len('/manage/api/'):]
+        if name=='login':
+            token=m.login(str(data.get('password',''))[:300])
+            if not token:return self.send_json(401,{'error':'Sign-in failed or temporarily limited. Retry in one minute.'})
+            with m.lock:csrf=m.sessions[token]['csrf']
+            return self.send_json(200,{'signed_in':True,'csrf':csrf},headers={'Set-Cookie':m.cookie(token)})
+        token,session=m.session(self)
+        if not session:return self.send_json(401,{'error':'Sign in first.','signed_in':False})
+        if not hmac.compare_digest(session['csrf'],self.headers.get('X-CSRF-Token','')):return self.send_json(403,{'error':'Your sign-in expired. Refresh the page.'})
+        if name=='logout':
+            with m.lock:m.sessions.pop(token,None)
+            return self.send_json(200,{'signed_in':False},headers={'Set-Cookie':m.cookie('',True)})
+        try:return self.send_json(200,web_api.post(m,session,name,data))
+        except web_api.ApiError as exc:
+            out={'error':str(exc)}
+            if getattr(exc,'plan',None):out['plan']=exc.plan
+            return self.send_json(exc.status,out)
+        except (ValueError,OSError,LookupError,RuntimeError) as exc:return self.send_json(409,{'error':str(exc)})
     def log_message(self,format,*args):pass # Do not log customer searches or UPCs.
     def emit(self,status,body,ctype='text/plain; charset=utf-8',pdf=False,headers=None,csp=None):
         if isinstance(body,str):body=body.encode('utf-8')
@@ -178,13 +232,15 @@ class Handler(BaseHTTPRequestHandler):
             if u.path=='/style.css':return self.emit(200,CSS,'text/css; charset=utf-8')
             if u.path=='/queue.js':return self.emit(200,QUEUE_JS,'text/javascript; charset=utf-8')
             if u.path=='/refresh.js':return self.emit(200,JS,'text/javascript; charset=utf-8')
-            if u.path in ('/workspace.js','/workspace.css','/embed.js'):
-                import workspace as ws
-                body,kind={'/workspace.js':(ws.JS,'javascript'),'/workspace.css':(ws.CSS,'css'),'/embed.js':(ws.EMBED_JS,'javascript')}[u.path]
-                return self.emit(200,body,f'text/{kind}; charset=utf-8')
+            if u.path=='/embed.js':return self.emit(200,__import__('workspace').EMBED_JS,'text/javascript; charset=utf-8')
             if u.path=='/' and self.server.home=='workspace' and not u.query:
-                import workspace as ws
-                return self.emit(200,ws.page_html(management=bool(self.server.management)),'text/html; charset=utf-8',csp=ws.CSP)
+                # V3.0: the whole browser app is the static folder app/web, edited as plain HTML/CSS/JS.
+                return self.emit(200,(WEB/'index.html').read_bytes(),'text/html; charset=utf-8',csp=APP_CSP)
+            if u.path.startswith('/web/'):return self.web_file(u.path[5:])
+            if u.path=='/api/info':
+                import version
+                return self.emit(200,json.dumps({'version':version.VERSION,'label':version.LABEL,'started':version.STARTED,
+                    'management':bool(self.server.management),'builder':True}),'application/json')
             if u.path=='/label-spec' or u.path=='/label_spec_bridge.js' or u.path.startswith('/label-spec/'):return self.label_spec_get(u)
             if u.path not in ('/','/search','/revision','/health','/api/search') and not u.path.startswith(('/pdf/','/proof/','/api/proof/')):return self.emit(404,'Not found')
             try:lib,rev=self.server.cache.snapshot(force=u.path!='/revision')
@@ -358,6 +414,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path=='/manage/api/summary':
             if not session:return self.emit(401,'Sign in first.')
             return self.emit(200,json.dumps(__import__('workspace').summary(m)),'application/json')
+        if u.path.startswith('/manage/api/'):return self.manage_api_get(m,session,u)
         if u.path=='/manage/status':
             if not session:return self.emit(401,'Sign in first.')
             with m.lock:return self.emit(200,json.dumps({'revision':m.queue_revision,'last':m.last_scan}),'application/json')
@@ -416,6 +473,9 @@ class Handler(BaseHTTPRequestHandler):
             try:return self.handoff_post()
             except (BrokenPipeError,ConnectionResetError,TimeoutError):return
         if not m or not self.path.startswith('/manage/'):return self.emit(405,'Read-only host. Use administrator desktop to publish.')
+        if self.path.startswith('/manage/api/'):
+            try:return self.manage_api_post(m)
+            except (BrokenPipeError,ConnectionResetError,TimeoutError):return
         if self.headers.get('Host')!=self.management_origin().split('://',1)[1] or self.headers.get('Origin')!=self.management_origin():return self.emit(403,'Invalid request origin.')
         try:
             length=int(self.headers.get('Content-Length','0'))
