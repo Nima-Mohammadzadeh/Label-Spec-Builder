@@ -108,7 +108,7 @@ publish something it shouldn't:
 
 ## Job numbers
 
-Since V3.3 the search box also takes a job number (`12345`, `Job 12345`, `job #12345`). Job Manager does not send job
+Since V3.3 the search box also takes a job number (`12345`, `Job 12345`, `job #12345`; since V3.4.2 also Job Manager's `JOB-0777`). Job Manager does not send job
 numbers yet, so jobs are linked to proofs in **`<proof root>\_Job_Links\Job_Links.csv`**, which the host only reads:
 
 ```text

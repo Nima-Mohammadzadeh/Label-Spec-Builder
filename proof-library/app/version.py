@@ -4,9 +4,9 @@ import csv, os, platform
 from datetime import datetime
 from pathlib import Path
 
-VERSION = '3.4.1'
+VERSION = '3.4.2'
 RELEASE_DATE = '2026-12-16'
-RELEASE_NAME = 'Confirm and supersede a proof for a slightly different item'
+RELEASE_NAME = 'Job Manager job numbers (JOB-0777) find their proofs'
 LABEL = f'V{VERSION}'
 STARTED = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 HISTORY_HEADERS = ['Started At', 'Version', 'Component', 'Computer', 'App Folder']

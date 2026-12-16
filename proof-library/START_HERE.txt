@@ -1,7 +1,7 @@
 PROOF LIBRARY - START HERE
 ==========================
 Version: see app\version.py, the launcher title or http://<host>:<port>/health.
-What changed in this release: WHAT_IS_NEW_V3_4_1.txt
+What changed in this release: WHAT_IS_NEW_V3_4_2.txt
 Older releases: docs\RELEASE_HISTORY.md
 
 EVERY DAY

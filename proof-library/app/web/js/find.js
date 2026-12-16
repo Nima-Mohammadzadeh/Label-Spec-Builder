@@ -179,6 +179,6 @@ export function init() {
   $('#ws-rows').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('a')) { const tr = e.target.closest('tr[data-id]'); if (tr) pick(tr.dataset.id); } });
   // Job Manager (later) opens the app at /?job=12345: search for that job straight away.
   const job = new URLSearchParams(location.search).get('job');
-  if (job) { state.job = job.slice(0, 80); $('#q').value = 'Job ' + state.job; }
+  if (job) { state.job = job.slice(0, 80); $('#q').value = /^\s*job/i.test(state.job) ? state.job : 'Job ' + state.job; }
   load();
 }

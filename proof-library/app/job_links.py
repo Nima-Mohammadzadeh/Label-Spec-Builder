@@ -32,7 +32,7 @@ def path(root):
 
 def job_key(value):
     """'Job #12345', 'job 12345', ' 12345 ' -> '12345'."""
-    v = re.sub(r'^\s*job\s*(?:no\.?|number|#)?\s*[:#]?\s*', '', str(value or ''), flags=re.I)
+    v = re.sub(r'^\s*job\s*(?:no\.?|number|#)?\s*[:#-]?\s*', '', str(value or ''), flags=re.I)
     return ' '.join(v.casefold().lstrip('#').split())
 
 

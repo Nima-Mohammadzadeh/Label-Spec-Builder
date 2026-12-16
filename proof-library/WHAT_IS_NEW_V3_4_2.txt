@@ -1,0 +1,22 @@
+PROOF LIBRARY V3.4.2 - JOB MANAGER JOB NUMBERS
+===============================================
+Includes everything up to V3.4.1 (see docs\RELEASE_HISTORY.md).
+
+JOB-0777 FINDS ITS PROOF
+Job Manager numbers its jobs like JOB-0777 and writes them to
+Z:\Proofs\_Job_Links\Job_Links.csv. Before, "JOB-0777" was read as
+"-0777", so the page said "Job -0777" and typing "job 0777" found
+nothing. Now JOB-0777, job 0777, Job #0777, Job: 0777 and 0777 all find
+the same job, and opening http://<host>:8765/?job=JOB-0777 shows
+"Job 0777: its proof below." Nothing else changed.
+
+FILES CHANGED
+   app\job_links.py, app\web\js\find.js, app\version.py (3.4.2),
+   app\install_cleanup.py (WHAT_IS_NEW_V3_4_1.txt retired)
+   tests: test_v320_operators.py, test_v227_start_cleanup.py
+   README.md, START_HERE.txt, docs\HTML_APP.md, docs\RELEASE_HISTORY.md
+
+VERIFICATION
+   Automated tests pass. In a browser: /?job=JOB-0777 found its proof,
+   and pressing Enter on it again did too. Not yet tested on the real
+   Windows host.

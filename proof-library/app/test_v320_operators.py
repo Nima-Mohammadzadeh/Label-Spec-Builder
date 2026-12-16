@@ -110,6 +110,16 @@ class SearchTests(unittest.TestCase):
         self.assertEqual((d['total'], d['job']), (0, {'number': '999', 'linked': False}))
         self.assertIsNone(self.search(q='087818100634')['job'])  # plain searches are unchanged
 
+    def test_job_manager_numbers(self):
+        """Job Manager's job numbers look like JOB-0777 (V3.4.2)."""
+        import job_links
+        self.links('Job Number,UPC / Item\nJOB-0777,087818100634\n')
+        for q in ('JOB-0777', 'job-0777', 'job 0777', 'Job #0777', 'Job: 0777', '0777'):
+            self.assertEqual(job_links.job_key(q), '0777', q)
+            d = self.search(q=q)
+            self.assertEqual((d['total'], d['job']), (1, {'number': '0777', 'linked': True}), q)
+        self.assertEqual(self.search(job='JOB-0777')['total'], 1)
+
     def test_no_links_file(self):
         self.assertEqual(self.search(q='Job 10001')['job'], {'number': '10001', 'linked': False})
         self.assertGreater(self.search(q='AB&R')['total'], 0)
