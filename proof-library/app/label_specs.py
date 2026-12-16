@@ -42,7 +42,7 @@ def builder_page():
         hashes = ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode('utf-8')).digest()).decode() + "'"
                           for s in SCRIPT_RE.findall(text))
         csp = ("default-src 'none'; script-src 'self' " + hashes + "; style-src 'unsafe-inline'; "
-               "img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
+               "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
         _page_cache.update(key=key, body=text.encode('utf-8'), csp=csp)
     return _page_cache['body'], _page_cache['csp']
 

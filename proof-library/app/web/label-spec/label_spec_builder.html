@@ -16,6 +16,15 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* V3.2: Bogle label font, bundled in app/web/fonts so every PC shows it */
+@font-face{font-family:Bogle;src:url(/web/fonts/Bogle-Regular.otf) format('opentype');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:Bogle;src:url(/web/fonts/Bogle-RegularItalic.otf) format('opentype');font-weight:400;font-style:italic;font-display:block}
+@font-face{font-family:Bogle;src:url(/web/fonts/Bogle-Bold.otf) format('opentype');font-weight:700;font-style:normal;font-display:block}
+@font-face{font-family:Bogle;src:url(/web/fonts/Bogle-BoldItalic.otf) format('opentype');font-weight:700;font-style:italic;font-display:block}
+@font-face{font-family:Bogle;src:url(/web/fonts/Bogle-Black.otf) format('opentype');font-weight:900;font-style:normal;font-display:block}
+@font-face{font-family:Bogle;src:url(/web/fonts/Bogle-BlackItalic.otf) format('opentype');font-weight:900;font-style:italic;font-display:block}
+@font-face{font-family:'Bogle Black';src:url(/web/fonts/Bogle-Black.otf) format('opentype');font-weight:100 1000;font-style:normal;font-display:block}
+@font-face{font-family:'Bogle Black';src:url(/web/fonts/Bogle-BlackItalic.otf) format('opentype');font-weight:100 1000;font-style:italic;font-display:block}
 </style>
 </head>
 <body>
@@ -4008,7 +4017,7 @@ window.__test={upcModules,sgtin96,sgtinBase,upcCheck,prefixCheck,epcPlan,parseCo
    offsets as dragging, so everything also shows on the proof and the spec sheet. */
 (function(){
   if(!document.getElementById("stage"))return;
-  var FONTS=[["","Standard (Helvetica / Arial)"],["Arial Narrow, Arial, sans-serif","Arial Narrow"],["Arial Black, Arial, sans-serif","Arial Black"],["Verdana, sans-serif","Verdana"],["Tahoma, sans-serif","Tahoma"],["Times New Roman, Times, serif","Times New Roman"],["Georgia, serif","Georgia"],["Courier New, Courier, monospace","Courier New"],["Consolas, monospace","Consolas"]];
+  var FONTS=[["","Standard (Helvetica / Arial)"],["Bogle, Helvetica, Arial, sans-serif","Bogle"],["'Bogle Black', Bogle, Helvetica, Arial, sans-serif","Bogle Black"],["Arial Narrow, Arial, sans-serif","Arial Narrow"],["Arial Black, Arial, sans-serif","Arial Black"],["Verdana, sans-serif","Verdana"],["Tahoma, sans-serif","Tahoma"],["Times New Roman, Times, serif","Times New Roman"],["Georgia, serif","Georgia"],["Courier New, Courier, monospace","Courier New"],["Consolas, monospace","Consolas"]];
   var NAMES={desc:"Description",item:"Item number",upc:"UPC number",bc:"Barcode",epc:"EPC mark"};
   var INPUT={desc:"desc",item:"item",upc:"upc"};
   var EDIT=null,box=document.createElement("div");box.className="ied";box.id="itemedit";

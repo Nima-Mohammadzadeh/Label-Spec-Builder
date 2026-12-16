@@ -147,13 +147,37 @@
       flash(`Saved ${name}. Open it in Acrobat to add photos, printer settings and the signature.`);
     } catch (e) { flash("Couldn't fill the Proof Template on the host. Use Proof template data instead."); }
   }
+  /* V3.2: bundled fonts (app/web/fonts) as data: URLs, so the label image below draws them too. */
+  const fontData = {};
+  async function fontFaces(svg) {
+    if (!/Bogle/.test(svg)) return "";
+    const faces = [["Bogle", "Regular", "400", "normal"], ["Bogle", "RegularItalic", "400", "italic"], ["Bogle", "Bold", "700", "normal"],
+      ["Bogle", "BoldItalic", "700", "italic"], ["Bogle", "Black", "900", "normal"], ["Bogle", "BlackItalic", "900", "italic"],
+      ["Bogle Black", "Black", "100 1000", "normal"], ["Bogle Black", "BlackItalic", "100 1000", "italic"]];
+    let css = "";
+    for (const [fam, file, weight, style] of faces) {
+      if (fam === "Bogle Black" ? !/Bogle Black/.test(svg) : !/(^|[^-])Bogle(?! Black)/.test(svg)) continue;
+      if (!(file in fontData)) {
+        try {
+          const r = await fetch("/web/fonts/Bogle-" + file + ".otf"); if (!r.ok) throw new Error();
+          const bytes = new Uint8Array(await r.arrayBuffer()); let bin = "";
+          for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+          fontData[file] = btoa(bin);
+        } catch (e) { fontData[file] = ""; }
+      }
+      if (fontData[file]) css += `@font-face{font-family:'${fam}';src:url(data:font/otf;base64,${fontData[file]}) format('opentype');font-weight:${weight};font-style:${style}}`;
+    }
+    return css ? `<defs><style>${css}</style></defs>` : "";
+  }
   /* The true-size label preview at 300 dpi, for the template's Label Snippet box. */
-  function labelPng() {
+  async function labelPng() {
+    const faces = lastSVG ? await fontFaces(lastSVG) : "";
     return new Promise(res => {
       try {
         if (!lastSVG || !lastSpec || !lastSpec.sizeIn) return res("");
         const dpi = 300, w = Math.round(lastSpec.sizeIn[0] * dpi), h = Math.round(lastSpec.sizeIn[1] * dpi);
-        const svg = lastSVG.replace(/width="[^"]*in" height="[^"]*in"/, `width="${w}" height="${h}"`);
+        let svg = lastSVG.replace(/width="[^"]*in" height="[^"]*in"/, `width="${w}" height="${h}"`);
+        if (faces) svg = svg.replace(/(<svg\b[^>]*>)/, "$1" + faces);
         const img = new Image();
         img.onload = () => { try { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); res(c.toDataURL("image/png")); } catch (e) { res(""); } };
         img.onerror = () => res("");

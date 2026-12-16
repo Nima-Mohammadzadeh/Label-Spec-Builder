@@ -162,7 +162,7 @@ class Server(ThreadingHTTPServer):
 
 WEB=Path(__file__).resolve().parent/'web'
 WEB_TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
-           '.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'}
+           '.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json','.otf':'font/otf'}
 # The app page may show the Label Spec Builder (same host) in a panel; nothing else.
 APP_CSP=("default-src 'none'; style-src 'self'; img-src 'self' data: blob:; script-src 'self'; connect-src 'self'; "
          "frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")

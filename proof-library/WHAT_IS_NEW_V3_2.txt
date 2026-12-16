@@ -35,6 +35,13 @@ Only Job Number is required. When Job Manager is linked it can write that
 file, open http://<host>:8765/?job=12345, or ask /api/job/12345.
 A job that is not linked says so in plain words.
 
+BOGLE FONT IN THE LABEL EDITOR
+The label editor's Font list now has Bogle and Bogle Black. The fonts
+ship with the app (app\web\fonts), so every encoding-room PC shows them
+even if Bogle is not installed in Windows. B and I use the real Bogle
+Bold and Italic. The label snippet on the filled proof PDF uses Bogle
+too. Bogle is a licensed font: keep it inside the team's app.
+
 SCAN AND GO
    - One match (a scanned UPC, job or Proof ID) opens its details by
      itself. No extra click.
@@ -59,6 +66,8 @@ FILES CHANGED
    app\web\js\core.js, app\web\css\app.css, app\job_links.py (new),
    app\workspace.py, app\proof_lookup.py, app\web_host.py,
    app\hosted_management.py, app\version.py (3.2.0),
+   app\web\fonts\Bogle-*.otf (6 files), app\web\label-spec\ (builder
+   fonts and proof snippet), app\label_specs.py, updater\updater.py (.otf),
    app\install_cleanup.py (WHAT_IS_NEW_V3_1.txt moved to
    docs\RELEASE_HISTORY.md), tools\dev_server.py
    tests: test_v320_operators.py, test_v227_start_cleanup.py
@@ -68,5 +77,6 @@ FILES CHANGED
 VERIFICATION
    Automated tests pass. In a browser with the demo data: scanned a UPC,
    searched Job 10003 and 4x2, opened /?job=10001, an unlinked job, Esc,
-   wrong password refused, signed in as Admin / ADMIN1234, signed out.
+   wrong password refused, signed in as Admin / ADMIN1234, signed out;
+   set a label item to Bogle and checked the editor and proof PDF snippet.
    Not yet tested on the real Windows host.

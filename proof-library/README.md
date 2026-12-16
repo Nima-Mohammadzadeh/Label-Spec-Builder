@@ -21,7 +21,7 @@ Since V3.0 that workspace is one HTML app in `app/web`, which is where most chan
 see [docs/HTML_APP.md](docs/HTML_APP.md) to work on it, including on your own PC with sample data.
 
 > Current version: **V3.2.0**. The version shows in the launcher title, every window title, and every browser
-> page. Releases since V2.21 have passed the automated tests (203) but still need testing on the real Windows
+> page. Releases since V2.21 have passed the automated tests (206) but still need testing on the real Windows
 > host and a second encoding-room PC before department rollout.
 
 ## Which guide do I need?

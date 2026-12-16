@@ -121,5 +121,29 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(out['total'], 1); self.assertEqual(out['proofs'][0]['pdf'], '/pdf/PF-87CC81B2C2E6CBFE')
 
 
+class BogleFontTests(unittest.TestCase):
+    """Brett, 2026-12-16: Bogle in the label editor, on every PC and in the proof PDF snippet."""
+    FILES = ('Regular', 'RegularItalic', 'Bold', 'BoldItalic', 'Black', 'BlackItalic')
+
+    def test_fonts_bundled_and_offered(self):
+        for f in self.FILES:
+            data = (WEB / 'fonts' / f'Bogle-{f}.otf').read_bytes()
+            self.assertEqual(data[:4], b'OTTO', f)
+        html = (WEB / 'label-spec' / 'label_spec_builder.html').read_text(encoding='utf-8')
+        self.assertEqual(html.count('@font-face{font-family:Bogle;'), 6)
+        self.assertIn('"Bogle"]', html); self.assertIn('"Bogle Black"]', html)
+        bridge = (WEB / 'label-spec' / 'label_spec_bridge.js').read_text(encoding='utf-8')
+        self.assertIn('data:font/otf;base64', bridge)  # embedded in the PNG snippet for the proof PDF
+
+    def test_host_serves_fonts_and_builder_may_load_them(self):
+        import label_specs, web_host
+        self.assertEqual(web_host.WEB_TYPES['.otf'], 'font/otf')
+        self.assertIn("font-src 'self' data:", label_specs.builder_page()[1])
+
+    def test_updater_may_install_fonts(self):
+        src = (HERE.parent / 'updater' / 'updater.py').read_text(encoding='utf-8')
+        self.assertIn("'.otf'", src)
+
+
 if __name__ == '__main__':
     unittest.main()
