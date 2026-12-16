@@ -1,0 +1,54 @@
+PROOF LIBRARY V3.2.0 - EASIER FOR OPERATORS
+============================================
+Includes everything up to V3.1.0 (see docs\RELEASE_HISTORY.md).
+
+FEWER TABS FOR OPERATORS
+Before sign-in the page shows three tabs: Find a proof, Build a proof and
+Administrators. The four admin tabs (Proofs on hold, New PDFs, Follow-ups,
+Reports) appear after an administrator signs in from the Administrators
+tab, and fold back into it on Sign out. Opening an admin link while signed
+out asks for the password, then goes to that screen.
+
+SCAN AND GO
+   - Scanning a UPC (or typing a Proof ID) that matches exactly one proof
+     opens its details straight away. No extra click.
+   - After a search the search box text stays selected, so the next scan
+     simply replaces it.
+   - Results update as you type. Esc clears the search.
+   - When nothing matches, the page says so in plain words and what to do
+     next (check the UPC, or ask your lead before encoding; or press Clear
+     when a filter is on).
+
+WHAT TO DO WITH THIS PROOF
+The proof details now open with a coloured box that says, in plain words,
+what the operator should do:
+   green   Customer approval is on file. Check the PDF matches the job.
+   amber   No approval on file, or renewal due soon: ask your lead.
+   red     Renewal required: do not encode from this proof yet.
+This is the same rule as before ("request an updated customer-approved
+proof before encoding"), just said per proof. The host's rules and data
+are unchanged.
+
+SMALLER TIDY-UPS
+   - "808 proofs in the library" instead of "808 reviewed proofs • 808
+     total" when the two are the same; "1 result" not "1 results".
+   - Shortcut chips with nothing in them (e.g. "Due within 90 days · 0")
+     are hidden.
+   - Label sizes, Proof IDs and status tags no longer wrap onto two lines
+     on narrower screens.
+
+FILES CHANGED
+   app\web\index.html, app\web\js\main.js, app\web\js\find.js,
+   app\web\css\app.css, app\version.py (3.2.0), app\install_cleanup.py
+   (WHAT_IS_NEW_V3_1.txt moved to docs\RELEASE_HISTORY.md)
+   tests: test_v320_operators.py, test_v227_start_cleanup.py
+   README.md, START_HERE.txt, docs\ONE_PAGE_WORKSPACE.md,
+   docs\HTML_APP.md, docs\RELEASE_HISTORY.md
+
+VERIFICATION
+   Automated tests pass. In a browser with the demo data: scanned a UPC
+   (details opened by themselves, text stayed selected), scanned an
+   unknown UPC, Esc to clear, signed in from Administrators (went to
+   Proofs on hold), signed out (tabs folded back), opened #customers
+   while signed out (asked for sign-in). Not yet tested on the real
+   Windows host.

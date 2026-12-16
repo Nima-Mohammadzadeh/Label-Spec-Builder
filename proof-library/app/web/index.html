@@ -39,6 +39,7 @@
   <nav class="ws-tabs" aria-label="Workspace">
     <a class="ws-tab" href="#find" data-tab="find"><span class="ws-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></span><span class="ws-txt"><b>Find a proof</b><small>Scan or search</small></span><span class="ws-n" data-count="reviewed"></span></a>
     <a class="ws-tab" href="#build" data-tab="build"><span class="ws-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4M10 10v4M13 10v4M16 10v4"/></svg></span><span class="ws-txt"><b>Build a proof</b><small>Label, encoding, proof</small></span></a>
+    <a class="ws-tab ws-admin" href="#admin" data-tab="admin" hidden><span class="ws-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="ws-txt"><b>Administrators</b><small>Holds, new PDFs, follow-ups</small></span></a>
     <a class="ws-tab" href="#hold" data-tab="hold" data-admin hidden><span class="ws-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/></svg></span><span class="ws-txt"><b>Proofs on hold</b><small data-sub="Waiting for approval">Waiting for approval</small></span><span class="ws-n" data-count="holds"></span></a>
     <a class="ws-tab" href="#new" data-tab="new" data-admin hidden><span class="ws-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6M9 15h6"/></svg></span><span class="ws-txt"><b>New PDFs</b><small data-sub="Review and publish">Review and publish</small></span><span class="ws-n" data-count="pending"></span></a>
     <a class="ws-tab" href="#customers" data-tab="customers" data-admin hidden><span class="ws-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11h4M19 9v4"/></svg></span><span class="ws-txt"><b>Follow-ups</b><small data-sub="Customer renewals, approvals">Customer renewals, approvals</small></span><span class="ws-n" data-count="followups"></span></a>
@@ -53,7 +54,7 @@
           <form class="panel" id="ws-search" autocomplete="off">
             <h2 class="ws-h"><label for="q">Search proofs</label></h2>
             <div class="ws-bar"><input id="q" name="q" placeholder="Scan UPC, search customer, item or Proof ID" maxlength="250" autofocus><button class="primary">Search</button><button type="button" id="ws-clear">Clear</button></div>
-            <p class="hint">Enter to search &middot; Ctrl+K to jump here &middot; Read-only: QA cannot change proofs.</p>
+            <p class="hint">Scan or type: results update as you go &middot; one match opens by itself &middot; Esc clears &middot; Ctrl+K jumps here</p>
             <details class="ws-more"><summary>More filters</summary>
               <div class="ws-fields">
                 <div><label for="customer">Customer</label><input id="customer" name="customer" list="customer-options" maxlength="250" placeholder="All customers"><datalist id="customer-options"></datalist></div>
@@ -83,6 +84,7 @@
     <section class="ws-panel ws-frame" id="panel-build" hidden><iframe title="Label Spec Builder" data-src="/label-spec"></iframe></section>
 
     <!-- Administrator tabs: filled in by js/holds.js, js/newpdfs.js, js/followups.js, js/reports.js -->
+    <section class="ws-panel" id="panel-admin" hidden></section>
     <section class="ws-panel" id="panel-hold" hidden></section>
     <section class="ws-panel" id="panel-new" hidden></section>
     <section class="ws-panel" id="panel-customers" hidden></section>

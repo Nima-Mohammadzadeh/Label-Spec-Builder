@@ -2,7 +2,7 @@
 import { $, $$, el, app, go, put } from './core.js';
 
 const state = { q: '', customer: '', size: '', classification: '', age: '', review: 'all', sort: 'customer', dir: 'asc', page: 1 };
-let selected = '', loading = false;
+let selected = '', loading = false, timer = 0;
 export let typing = false;
 
 function params() {
@@ -23,7 +23,11 @@ export async function load(keepPage) {
   try {
     const r = await fetch('/api/search?' + params(), { cache: 'no-store' });
     if (!r.ok) throw Error();
-    render(await r.json()); $('#notice').hidden = true; live(true);
+    const d = await r.json();
+    render(d); $('#notice').hidden = true; live(true);
+    // One match (a scanned UPC or Proof ID): show its details straight away.
+    if (!keepPage && state.q && d.total === 1 && d.results.length === 1) pick(d.results[0].id, true);
+    else if (!keepPage && state.q && selected && !d.results.some(x => x.id === selected)) clearPick();
   } catch (err) {
     const n = $('#notice');
     n.textContent = 'Registry unavailable. Ask an administrator to check the host, then search again.';
@@ -39,8 +43,9 @@ export async function refresh() {
 }
 
 function render(d) {
-  $('#ws-total').textContent = d.total.toLocaleString() + ' results';
-  $('#ws-totals').textContent = d.reviewed.toLocaleString() + ' reviewed proofs • ' + d.all.toLocaleString() + ' total';
+  $('#ws-total').textContent = d.total.toLocaleString() + (d.total === 1 ? ' result' : ' results');
+  $('#ws-totals').textContent = d.reviewed === d.all ? d.all.toLocaleString() + ' proofs in the library'
+    : d.reviewed.toLocaleString() + ' reviewed proofs • ' + d.all.toLocaleString() + ' total';
   const n = document.querySelector('[data-count=reviewed]'); if (n) n.textContent = d.reviewed.toLocaleString();
   const rows = $('#ws-rows'); put(rows);
   for (const p of d.results) {
@@ -53,7 +58,9 @@ function render(d) {
         ? el('a', { class: 'btn primary', href: '/pdf/' + encodeURIComponent(p.id), target: '_blank', rel: 'noopener', text: 'Open PDF' })
         : el('small', { text: 'Review required' }))));
   }
-  if (!d.results.length) rows.append(el('tr', {}, el('td', { colspan: '5', class: 'empty' }, el('b', { text: 'No matching proofs. ' }), el('span', { text: 'Try a different UPC or remove a filter.' }))));
+  if (!d.results.length) rows.append(el('tr', {}, el('td', { colspan: '5', class: 'empty' },
+    el('b', { text: state.q ? `No proof found for “${state.q}”.` : 'No matching proofs.' }),
+    el('span', { text: filtered() ? ' A filter is on: press Clear to search everything.' : ' Check the UPC or item number and scan again. If it still is not found, ask your lead before encoding.' }))));
   const first = d.total ? (d.page - 1) * 50 + 1 : 0;
   $('#ws-range').textContent = `Page ${d.page} of ${d.pages} · ${first}–${Math.min(d.page * 50, d.total)} of ${d.total.toLocaleString()}`;
   const nav = $('.ws-pager'); put(nav);
@@ -65,9 +72,13 @@ function render(d) {
     th.dataset.arrow = d.sort === k ? (d.dir === 'desc' ? ' ↓' : ' ↑') : '';
   });
   const quick = $('#ws-quick'); put(quick);
-  for (const [k, label] of [['all', 'All'], ['renewal', 'Renewal due · ' + d.counts.renewal], ['approval', 'Approval not documented · ' + d.counts.approval], ['upcoming', 'Due within 90 days · ' + d.counts.upcoming]])
-    quick.append(el('button', { type: 'button', 'aria-pressed': String(d.review === k && !d.age), 'data-review': k, text: label }));
-  quick.append(el('button', { type: 'button', 'aria-pressed': String(d.age === 'due'), 'data-age': 'due', text: '2+ years old · ' + d.counts.due }));
+  // Shortcut chips; a chip with nothing in it is left out unless it is the one switched on.
+  for (const [k, label, n] of [['all', 'All', null], ['renewal', 'Renewal due', d.counts.renewal], ['approval', 'Approval not documented', d.counts.approval], ['upcoming', 'Due within 90 days', d.counts.upcoming]]) {
+    const on = d.review === k && !d.age;
+    if (n === 0 && !on) continue;
+    quick.append(el('button', { type: 'button', 'aria-pressed': String(on), 'data-review': k, text: n === null ? label : label + ' · ' + n }));
+  }
+  if (d.counts.due || d.age === 'due') quick.append(el('button', { type: 'button', 'aria-pressed': String(d.age === 'due'), 'data-age': 'due', text: '2+ years old · ' + d.counts.due }));
   fill('#customer-options', d.customers); fill('#size-options', d.sizes);
   options('#age', d.ages, d.age); options('#review', d.filters, d.review);
 }
@@ -82,7 +93,24 @@ function options(sel, map, value) {
   s.value = value;
 }
 
-async function pick(id) {
+const filtered = () => ['customer', 'size', 'classification', 'age'].some(k => state[k]) || state.review !== 'all';
+
+// What an operator should do with a proof, in plain words. Only guidance: a badge never authorizes an order.
+function nextStep(p) {
+  if (p.tone === 'success') return ['ok', 'Customer approval is on file.', 'Check that the PDF matches the job (customer, UPC, size) before encoding.'];
+  if (p.tone === 'danger') return ['bad', 'Do not encode from this proof yet.', 'Renewal is required. Ask your lead to get an updated, customer-approved proof first.'];
+  if (/^Due within/i.test(p.status)) return ['warn', 'Customer approval is on file, but renewal is due soon' + (/^\d{4}-/.test(p.review) ? ' (' + p.review + ').' : '.'), 'You can use it. Let your lead know so a new approval can be requested.'];
+  if (p.status === 'Approval not documented') return ['warn', 'No customer approval is on file for this proof.', 'Ask your lead to confirm approval, or to request a customer-approved proof, before encoding.'];
+  return ['warn', p.status + '.', 'Ask your lead before encoding from this proof.'];
+}
+
+function clearPick() {
+  selected = '';
+  $$('#ws-rows tr').forEach(tr => tr.classList.remove('selected'));
+  put($('#ws-drawer'), el('h2', { class: 'ws-h', text: 'Proof details' }), el('p', { class: 'hint', text: 'Select a proof to see its approval date, renewal date and actions.' }));
+}
+
+async function pick(id, auto) {
   selected = id;
   $$('#ws-rows tr').forEach(tr => tr.classList.toggle('selected', tr.dataset.id === id));
   const d = $('#ws-drawer');
@@ -93,12 +121,15 @@ async function pick(id) {
     const dl = el('dl');
     for (const [l, v, m] of [['UPC / Item', p.item, 1], ['Label size', p.size], ['Type', p.classification], ['Proof ID', p.id, 1], ['Description', p.description], ['PDF modified', p.modified], ['Customer approval', p.approved], ['Next review', p.review]])
       if (v) dl.append(el('dt', { text: l }), el('dd', { class: m ? 'mono' : null, text: v }));
-    put(d, 
-      el('h2', { class: 'ws-h', text: 'Proof details' }), el('h3', { text: p.customer }), el('span', { class: 'tag ' + p.tone, text: p.status }), dl,
+    const [kind, head, todo] = nextStep(p);
+    put(d,
+      el('h2', { class: 'ws-h', text: auto ? 'Proof details · only match' : 'Proof details' }), el('h3', { text: p.customer }),
+      el('div', { class: 'ws-step ' + kind, role: 'note' }, el('b', { text: head }), el('span', { text: todo })), dl,
       el('a', { class: 'btn primary', href: p.pdf, target: '_blank', rel: 'noopener', text: 'Open verified PDF' }),
       el('button', { type: 'button', class: 'btn', text: 'Build a new proof from this one', onclick: () => go('build', { builder: p.builder }) }),
       app.info && app.info.management ? el('button', { type: 'button', class: 'btn', text: 'Customer follow-up', onclick: () => go('customers', { q: p.id }) }) : null,
-      el('p', { class: 'ws-note', text: 'A PDF modification date is not customer approval. If approval is undocumented or renewal is due, request an updated customer-approved proof before encoding.' }));
+      el('p', { class: 'hint', text: 'The PDF modified date is not customer approval.' }));
+    if (auto && matchMedia('(max-width: 980px)').matches) d.scrollIntoView({ block: 'nearest' });
   } catch (err) {
     put(d, el('h2', { class: 'ws-h', text: 'Proof details' }), el('p', { class: 'ws-note', text: 'This proof is unavailable or pending review.' }));
   }
@@ -110,14 +141,20 @@ export function init() {
   $('#ws-search').addEventListener('submit', e => {
     e.preventDefault();
     for (const k of ['q', 'customer', 'size', 'classification', 'age', 'review']) state[k] = $('#' + k).value.trim();
-    typing = false; load();
+    clearTimeout(timer); typing = false; load().then(() => $('#q').select());
   });
   $('#ws-search').addEventListener('input', () => typing = true);
+  // Results follow the search box as you type (a scanner's Enter still searches at once).
+  $('#q').addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { const v = $('#q').value.trim(); if (v === state.q || (v && v.length < 2)) return; state.q = v; typing = false; load(); }, 400);
+  });
+  $('#q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#q').value) { e.preventDefault(); $('#ws-clear').click(); } });
   for (const k of ['classification', 'age', 'review']) $('#' + k).addEventListener('change', () => { state[k] = $('#' + k).value; typing = false; load(); });
   $('#ws-clear').addEventListener('click', () => {
     for (const k of ['q', 'customer', 'size', 'classification', 'age']) $('#' + k).value = '';
     Object.assign(state, { q: '', customer: '', size: '', classification: '', age: '', review: 'all' });
-    typing = false; load(); $('#q').focus();
+    clearTimeout(timer); typing = false; clearPick(); load(); $('#q').focus();
   });
   $('#ws-quick').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

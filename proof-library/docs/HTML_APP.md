@@ -13,7 +13,7 @@ This guide is for the people changing the app. For using it, see [ONE_PAGE_WORKS
 | --- | --- |
 | `index.html` | The page: header, the tab row, and one `<section id="panel-…">` per tab. |
 | `css/app.css` | All styling. Colours are CSS variables at the top (`--accent`, `--ok`, `--warn`, ...). |
-| `js/main.js` | Starts the app: reads `/api/info`, shows admin tabs on a management host, switches tabs, sign-in and sign-out, refreshes every 15 seconds. |
+| `js/main.js` | Starts the app: reads `/api/info`, shows one Administrators tab on a management host until sign-in, then the four admin tabs, switches tabs, sign-in and sign-out, refreshes every 15 seconds. |
 | `js/core.js` | Shared helpers: `el()` builds elements, `put()` fills one, `api()` calls the host (adds the sign-in token), `msg()` shows a status line, `go()` opens another tab. |
 | `js/find.js` | **Find a proof** (everyone, read-only). |
 | `js/holds.js` | **Proofs on hold** (admin): approve and publish, or take off hold. |

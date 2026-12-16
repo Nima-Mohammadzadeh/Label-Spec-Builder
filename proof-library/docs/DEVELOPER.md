@@ -132,7 +132,7 @@ Windows (Command Prompt):
 ```bat
 cd app
 set PYTHONPATH=_vendor
-python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v227_start_cleanup test_v26 test_v300_html_app test_version test_web_host
+python -m unittest test_bundled_restore test_coverage test_customer_control test_hosted_management test_incremental test_lan_setup test_monitor test_optimization test_proof_age test_proof_builder test_publish_naming test_registry_source test_release test_revisions test_v219_optimization test_v220_workflow test_v221_cleanup test_v2221_proof_form test_v222_proof_info test_v223_label_specs test_v224_handoff test_v225_workspace test_v227_start_cleanup test_v26 test_v300_html_app test_v320_operators test_version test_web_host
 ```
 
 Linux or a CI box (Tk needs a display, so use Xvfb; on Ubuntu install `python3-tk` and `xvfb`):

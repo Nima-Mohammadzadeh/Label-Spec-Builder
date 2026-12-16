@@ -10,6 +10,8 @@ const ADMIN = { hold: holds, new: newpdfs, customers: followups, reports };
 let current = 'find';
 
 function show(tab, opts) {
+  // An admin screen asked for while signed out goes to the sign-in, then on to that screen.
+  if (ADMIN[tab] && !app.signedIn && app.info && app.info.management) { opts = { ...(opts || {}), then: tab }; tab = 'admin'; }
   if (!document.getElementById('panel-' + tab) || ($(`.ws-tab[data-tab="${tab}"]`) || {}).hidden) tab = 'find';
   current = tab;
   $$('.ws-panel').forEach(p => p.hidden = p.id !== 'panel-' + tab);
@@ -17,6 +19,12 @@ function show(tab, opts) {
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   if (tab === 'find') find.focus();
   if (tab === 'build') openBuilder(opts && opts.builder);
+  // Signed out, the admin screens sit behind one "Administrators" tab, so operators see only what they use.
+  if (tab === 'admin') {
+    const next = (opts && opts.then) || 'hold';
+    if (app.signedIn) return show(next, opts);
+    $('#panel-admin').replaceChildren(signInCard(() => show(next, opts)));
+  }
   if (ADMIN[tab]) {
     if (tab === 'customers') followups.open(opts);
     if (!app.signedIn) $('#panel-' + tab).replaceChildren(signInCard(() => show(tab, opts)));
@@ -46,15 +54,21 @@ window.addEventListener('message', e => {
   if (!e.data.open) fit(f);
 });
 
+// Signed in: the four admin tabs. Signed out: one Administrators tab.
+function adminTabs(signed) {
+  if (!app.info || !app.info.management) return;
+  for (const k of Object.keys(ADMIN)) $(`.ws-tab[data-tab="${k}"]`).hidden = !signed;
+  $('.ws-tab[data-tab="admin"]').hidden = signed;
+  if (signed && current === 'admin') show('hold');
+  if (!signed && ADMIN[current]) show('admin');
+}
+
 async function counts() {
   if (!app.info || !app.info.management) return;
   let x = {}, signed = false;
   try { const r = await fetch('/manage/api/summary', { cache: 'no-store' }); signed = r.ok; if (signed) x = await r.json(); } catch (e) { return; }
   if (!signed && app.signedIn) { app.signedIn = false; app.csrf = ''; }
-  for (const k of Object.keys(ADMIN)) {
-    const t = $(`.ws-tab[data-tab="${k}"]`); t.classList.toggle('locked', !signed);
-    const s = t.querySelector('small'); s.textContent = signed ? s.dataset.sub : 'Sign-in needed';
-  }
+  adminTabs(signed);
   for (const k of ['holds', 'pending', 'followups']) { const c = $(`[data-count="${k}"]`); if (c) c.textContent = signed && x[k] ? String(x[k]) : ''; }
   $('#ws-signout').hidden = !signed;
 }
@@ -77,15 +91,15 @@ async function start() {
   if (app.info.started) $('#ws-version').title = 'Host started ' + app.info.started;
   document.title = 'Proof Library ' + (app.info.label || '');
   if (app.info.management) {
-    $$('[data-admin]').forEach(t => t.hidden = false);
     try { const s = await api('/manage/api/session'); app.signedIn = true; app.csrf = s.csrf; } catch (e) { app.signedIn = false; }
+    adminTabs(app.signedIn);
   }
   document.addEventListener('click', e => { const a = e.target.closest('.ws-tab[data-tab]'); if (!a) return; e.preventDefault(); show(a.dataset.tab); });
   window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== current) show(t); });
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); show('find'); $('#q').select(); } });
   document.addEventListener('pl:go', e => show(e.detail.tab, e.detail));
-  document.addEventListener('pl:signedin', counts);
-  document.addEventListener('pl:signedout', () => { counts(); if (ADMIN[current]) show(current); });
+  document.addEventListener('pl:signedin', () => { $$('.ws-tab').forEach(t => { if (ADMIN[t.dataset.tab]) t.hidden = false; }); $('.ws-tab[data-tab="admin"]').hidden = true; counts(); });
+  document.addEventListener('pl:signedout', () => { adminTabs(false); counts(); });
   $('#ws-signout').addEventListener('click', async () => {
     try { await api('/manage/api/logout', {}); } catch (e) { /* already signed out */ }
     app.signedIn = false; app.csrf = ''; counts(); show('find');
