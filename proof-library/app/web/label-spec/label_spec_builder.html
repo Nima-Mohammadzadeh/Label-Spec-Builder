@@ -3477,7 +3477,9 @@ function removeEl(key){if(/^x\d+$/.test(key)){setXtra(getXtra().filter(x=>x.id!=
   if(key==="epc")$("epcmark").value="none";else if(EL_BOX[key])$(EL_BOX[key]).checked=false;else return;
   if(typeof SEL!=="undefined"&&SEL)SEL.delete(key);render()}
 /* an offset is [dx,dy] or [dx,dy,scale,originX,originY]: scale about the origin, then move */
-function offTf(o){return o.length>2?`translate(${o[0]} ${o[1]}) translate(${o[3]} ${o[4]}) scale(${o[2]}) translate(${-o[3]} ${-o[4]})`:`translate(${o[0]} ${o[1]})`}
+/* offsets come from saved spec files: only finite numbers reach the transform attribute (scale defaults to 1) */
+function offTf(o){const n=(v,d)=>{v=+v;return Number.isFinite(v)?v:d},x=n(o[0],0),y=n(o[1],0);if(o.length<=2)return `translate(${x} ${y})`;
+  const s=n(o[2],1),ox=n(o[3],0),oy=n(o[4],0);return `translate(${x} ${y}) translate(${ox} ${oy}) scale(${s}) translate(${-ox} ${-oy})`}
 /* item box in label units before the move: hit rect less its padding, scaled about the origin */
 function geo(hit,o){const lx=+hit.getAttribute("x")+2,ly=+hit.getAttribute("y")+2,lw=+hit.getAttribute("width")-4,lh=+hit.getAttribute("height")-4;
   const sc=(o&&o[2])||1,ox=o&&o.length>2?o[3]:lx,oy=o&&o.length>2?o[4]:ly;
