@@ -14,7 +14,7 @@ JOB = [('Proof ID', 'Proof ID'), ('Customer', 'Customer'), ('Part Description', 
        ('Item Number / UPC', 'UPC or Item Number'), ('Label Size', 'Label Size'), ('PO Number', 'PO'),
        ('Item Type', 'Item Type'), ('Replaces Proof ID', 'Replaces Proof ID')]
 SPECS = [('Inlay', 'Inlay'), ('Barcode Type', 'Barcode Type'), ('Human Readable', 'Human Readable'),
-         ('Font Type and Size', 'Font Type and Size'), ('Print', 'Print'), ('Printer Speed', 'Printer Speed'),
+         ('Font Type and Size', 'Font Type and Size'), ('Print', 'Print'), ('Print Color', 'Print Color'), ('Printer Speed', 'Printer Speed'),
          ('Printer Darkness', 'Printer Darkness'), ('Rewind Orientation', 'Rewind Orientation')]
 IMAGES = [('label', 'Label snippet')]
 TYPES = [('Pictures and PDF', '*.jpg *.jpeg *.png *.pdf'), ('All files', '*.*')]

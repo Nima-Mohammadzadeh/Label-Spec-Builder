@@ -83,12 +83,15 @@ def build_pages():
     section(c, lx, 248, lw, 'Print & Encoding Specifications')
     specs = [('Encoding Scheme', 'Encoding Scheme'), ('Inlay', 'Inlay'), ('Barcode Type', 'Barcode Type'),
              ('Human Readable', 'Human Readable'), ('Font Type and Size', 'Font Type and Size'), ('Print', 'Print'),
+             ('Print Color (colored ribbon)', 'Print Color'),
              ('Printer Speed', 'Printer Speed'), ('Printer Darkness', 'Printer Darkness'),
              ('Starting Serial', 'Starting Serial'), ('Rewind Orientation', 'Rewind Orientation')]
+    tips = {'Print Color': 'Colored ribbon: Blue, Silver, Gold, Red or White. Blank = standard black ribbon'}
     cw = (lw - 24) / 3
     for i, (label, name) in enumerate(specs):
         col, row = i % 3, i // 3
-        stacked(label, name, lx + col * (cw + 12), 208 - row * 36, lw if i == len(specs) - 1 else cw)
+        x = lx + col * (cw + 12)
+        stacked(label, name, x, 208 - row * 36, lx + lw - x if i == len(specs) - 1 else cw, tip=tips.get(name, ''))
 
     section(c, rx, top, rw, 'Job Details')
     job = [('Customer', 'Customer', 'Customer name as used in Proof Library'),
